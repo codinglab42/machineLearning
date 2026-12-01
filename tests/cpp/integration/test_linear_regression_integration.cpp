@@ -92,6 +92,25 @@ TEST(LinearRegressionReferenceTest, SolversRecoverKnownParameters) {
     }
 }
 
+TEST(LinearRegressionReferenceTest, SvdFindsMinimumNormSolutionForDependentFeatures) {
+    Eigen::MatrixXd input(4, 2);
+    input << -2.0, -4.0,
+             -1.0, -2.0,
+              1.0,  2.0,
+              2.0,  4.0;
+    Eigen::VectorXd target(4);
+    target << -7.0, -2.0, 8.0, 13.0;
+
+    LinearRegression model(0.01, 1000, 0.0, LinearRegression::SVD);
+    model.fit(input, target);
+
+    ASSERT_EQ(model.coefficients().size(), 2);
+    EXPECT_NEAR(model.intercept(), 3.0, 1e-12);
+    EXPECT_NEAR(model.coefficients()(0), 1.0, 1e-12);
+    EXPECT_NEAR(model.coefficients()(1), 2.0, 1e-12);
+    EXPECT_TRUE(model.predict(input).isApprox(target, 1e-12));
+}
+
 TEST_F(LinearRegressionIntegrationTest, PredictSingle) {
     LinearRegression model(0.01, 1000, 0.0, LinearRegression::GRADIENT_DESCENT);
     model.fit(X, y);

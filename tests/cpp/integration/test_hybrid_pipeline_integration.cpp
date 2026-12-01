@@ -81,6 +81,108 @@ TEST(HybridPipelineIntegrationTest, CNNToDenseForwardBackwardPipeline) {
     EXPECT_GT(dense->get_weights_gradient().norm(), 0.0);
 }
 
+TEST(HybridPipelineIntegrationTest, CNNToDenseGradientsMatchFiniteDifferences) {
+    layers::Conv2DLayer conv(1, 2, 1, "valid", "linear");
+    conv.set_input_shape(16);
+    Eigen::MatrixXd conv_weights(1, 4);
+    conv_weights << 0.2, 0.3, 0.1, 0.4;
+    conv.set_weights(conv_weights);
+    Eigen::VectorXd conv_bias = Eigen::VectorXd::Constant(1, 0.1);
+    conv.set_biases(conv_bias);
+
+    layers::PoolingLayer pool(2, 1, layers::PoolingLayer::MAX, 1);
+    pool.set_input_shape(conv.get_output_size());
+    layers::FlattenLayer flatten;
+    flatten.set_input_shape(pool.get_output_size());
+    layers::DenseLayer dense(2, "linear");
+    dense.set_input_shape(flatten.get_output_size());
+    Eigen::MatrixXd dense_weights(4, 2);
+    dense_weights << 0.1, -0.3, 0.4, 0.2, -0.2, 0.5, 0.3, -0.1;
+    dense.set_weights(dense_weights);
+    Eigen::VectorXd dense_bias(2);
+    dense_bias << 0.2, -0.1;
+    dense.set_biases(dense_bias);
+
+    Eigen::MatrixXd input(2, 16);
+    for (int row = 0; row < input.rows(); ++row) {
+        for (int col = 0; col < input.cols(); ++col) {
+            input(row, col) = 0.1 * (col + 1) + row * 0.2;
+        }
+    }
+    Eigen::MatrixXd upstream(2, 2);
+    upstream << 0.2, -0.4, 0.3, 0.5;
+    auto objective = [&]() {
+        auto x = conv.forward(input, true);
+        x = pool.forward(x, true);
+        x = flatten.forward(x, true);
+        x = dense.forward(x, true);
+        return (x.array() * upstream.array()).sum();
+    };
+
+    objective();
+    auto gradient = dense.backward(upstream);
+    gradient = flatten.backward(gradient);
+    gradient = pool.backward(gradient);
+    const Eigen::MatrixXd input_gradient = conv.backward(gradient);
+    const Eigen::MatrixXd conv_gradient = conv.get_weights_gradient();
+    const Eigen::VectorXd conv_bias_gradient = conv.get_bias_gradient();
+    const Eigen::MatrixXd dense_gradient = dense.get_weights_gradient();
+    const Eigen::VectorXd dense_bias_gradient = dense.get_bias_gradient();
+    constexpr double epsilon = 1e-6;
+
+    for (int row = 0; row < input.rows(); ++row) {
+        for (int col = 0; col < input.cols(); ++col) {
+            input(row, col) += epsilon;
+            const double plus = objective();
+            input(row, col) -= 2 * epsilon;
+            const double minus = objective();
+            input(row, col) += epsilon;
+            EXPECT_NEAR(input_gradient(row, col), (plus - minus) / (2 * epsilon), 1e-8);
+        }
+    }
+    for (int col = 0; col < conv_weights.cols(); ++col) {
+        auto perturbed = conv_weights;
+        perturbed(0, col) += epsilon;
+        conv.set_weights(perturbed);
+        const double plus = objective();
+        perturbed(0, col) -= 2 * epsilon;
+        conv.set_weights(perturbed);
+        const double minus = objective();
+        EXPECT_NEAR(conv_gradient(0, col), (plus - minus) / (2 * epsilon), 1e-8);
+    }
+    conv.set_weights(conv_weights);
+    conv.set_biases(conv_bias.array() + epsilon);
+    const double conv_bias_plus = objective();
+    conv.set_biases(conv_bias.array() - epsilon);
+    const double conv_bias_minus = objective();
+    EXPECT_NEAR(conv_bias_gradient(0), (conv_bias_plus - conv_bias_minus) / (2 * epsilon), 1e-8);
+    conv.set_biases(conv_bias);
+
+    for (int row = 0; row < dense_weights.rows(); ++row) {
+        for (int col = 0; col < dense_weights.cols(); ++col) {
+            auto perturbed = dense_weights;
+            perturbed(row, col) += epsilon;
+            dense.set_weights(perturbed);
+            const double plus = objective();
+            perturbed(row, col) -= 2 * epsilon;
+            dense.set_weights(perturbed);
+            const double minus = objective();
+            EXPECT_NEAR(dense_gradient(row, col), (plus - minus) / (2 * epsilon), 1e-8);
+        }
+    }
+    dense.set_weights(dense_weights);
+    for (int col = 0; col < dense_bias.size(); ++col) {
+        auto perturbed = dense_bias;
+        perturbed(col) += epsilon;
+        dense.set_biases(perturbed);
+        const double plus = objective();
+        perturbed(col) -= 2 * epsilon;
+        dense.set_biases(perturbed);
+        const double minus = objective();
+        EXPECT_NEAR(dense_bias_gradient(col), (plus - minus) / (2 * epsilon), 1e-8);
+    }
+}
+
 // ============================================================================
 // TEST: VARIABILITÀ DINAMICA DEL BATCH SIZE
 // ============================================================================

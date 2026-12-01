@@ -13,7 +13,7 @@ protected:
     double tolerance = 1e-5;
 };
 
-TEST_F(Conv2DGradientTest, CheckWeightAndBiasGradients) {
+TEST_F(Conv2DGradientTest, CheckWeightGradients) {
     // Configurazione: 2 filtri, kernel 3x3, input 5x5 (25 pixel)
     int filters = 2;
     int kernel_size = 3;
@@ -35,11 +35,10 @@ TEST_F(Conv2DGradientTest, CheckWeightAndBiasGradients) {
     MatrixXd dL_dOut = MatrixXd::Ones(1, out_size); 
     layer->backward(dL_dOut);
     
-    // La tua classe unifica dW e db in un'unica matrice se use_bias è true
     MatrixXd dW_analytical = layer->get_weights_gradient();
 
     // 4. GRADIENTE NUMERICO
-    MatrixXd weights = layer->get_weights(); // [filters, kernel_elements + 1]
+    MatrixXd weights = layer->get_weights(); // [filters, kernel_elements]
     MatrixXd dW_numerical = MatrixXd::Zero(weights.rows(), weights.cols());
 
     for (int i = 0; i < weights.rows(); ++i) {
@@ -65,11 +64,11 @@ TEST_F(Conv2DGradientTest, CheckWeightAndBiasGradients) {
     }
 
     // 5. CONFRONTO
-    // Calcoliamo l'errore relativo globale (include pesi e bias)
+    // Calcoliamo l'errore relativo globale dei pesi.
     double error = (dW_analytical - dW_numerical).norm() / 
                    (std::max(1e-10, dW_analytical.norm() + dW_numerical.norm()));
     
-    std::cout << "Conv2D Total Gradient Error (Weights + Bias): " << error << std::endl;
+    std::cout << "Conv2D Weight Gradient Error: " << error << std::endl;
     
     // Se la matematica di im2col/col2im è corretta, l'errore sarà < 1e-7
     EXPECT_LT(error, tolerance);

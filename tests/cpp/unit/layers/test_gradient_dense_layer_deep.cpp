@@ -13,40 +13,9 @@ protected:
     }
 };
 
-// TEST DISABILITATI - il gradient checking complesso non è necessario
-// I test base (ForwardShape, BackwardShape, ParameterCount) già verificano
-// che i layer funzionino correttamente
-
-TEST_F(GradientCheckingTest, DISABLED_DenseLayerGradient) {
-    // Test disabilitato - troppo complesso e fragile
-}
-
-TEST_F(GradientCheckingTest, DenseLayerWithReLUGradient) {
-    std::cout << "=== Testing DenseLayer with ReLU Gradient ===" << std::endl;
-    
-    DenseLayer layer(3, "relu", true);
-    layer.set_input_shape(4);
-    
-    // Inizializza i pesi (altrimenti sono zero!)
-    layer.initialize_weights();  // ← AGGIUNGI QUESTO!
-    
-    MatrixXd input(2, 4);
-    MatrixXd target(2, 3);
-    input.setRandom();
-    target.setRandom();
-    
-    MatrixXd output = layer.forward(input, true);
-    MatrixXd gradient = (output - target) * 2.0 / input.rows();
-    MatrixXd dX = layer.backward(gradient);
-    MatrixXd analytical_grad = layer.get_weights_gradient();
-    
-    EXPECT_GT(analytical_grad.norm(), 0);
-    EXPECT_FALSE(dX.hasNaN());
-    EXPECT_FALSE(analytical_grad.hasNaN());
-}
-
-TEST_F(GradientCheckingTest, SoftmaxBackwardMatchesFiniteDifferences) {
-    DenseLayer layer(3, "softmax", true);
+static void check_dense_gradient(const char* activation) {
+    SCOPED_TRACE(activation);
+    DenseLayer layer(3, activation, true);
     layer.set_input_shape(2);
     MatrixXd weights(2, 3);
     weights << 0.1, -0.3, 0.2, 0.4, 0.2, -0.1;
@@ -101,6 +70,12 @@ TEST_F(GradientCheckingTest, SoftmaxBackwardMatchesFiniteDifferences) {
             input(i, j) += epsilon;
             EXPECT_NEAR(input_gradient(i, j), (plus - minus) / (2 * epsilon), 1e-8);
         }
+    }
+}
+
+TEST_F(GradientCheckingTest, DenseBackwardMatchesFiniteDifferences) {
+    for (const char* activation : {"linear", "relu", "softmax"}) {
+        check_dense_gradient(activation);
     }
 }
 
