@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <Eigen/Dense>
 #include <memory>
+#include <string>
 #include "components/layers/conv2d_layer.h"
 
 using namespace layers;
@@ -72,4 +73,69 @@ TEST_F(Conv2DGradientTest, CheckWeightAndBiasGradients) {
     
     // Se la matematica di im2col/col2im è corretta, l'errore sarà < 1e-7
     EXPECT_LT(error, tolerance);
+}
+
+TEST(Conv2DGradientRegressionTest, BatchGradientsMatchExpectedValues) {
+    Conv2DLayer layer(1, 1, 1, "valid", "linear");
+    layer.set_input_shape(4);
+    layer.set_weights(MatrixXd::Constant(1, 1, 2.0));
+    layer.set_biases(VectorXd::Zero(1));
+
+    MatrixXd input(2, 4);
+    input << 1.0, 2.0, 3.0, 4.0,
+             10.0, 20.0, 30.0, 40.0;
+    MatrixXd gradient(2, 4);
+    gradient << 1.0, 2.0, 3.0, 4.0,
+                5.0, 6.0, 7.0, 8.0;
+
+    layer.forward(input, true);
+    MatrixXd input_gradient = layer.backward(gradient);
+
+    EXPECT_NEAR(layer.get_weights_gradient()(0, 0), 730.0, 1e-12);
+    EXPECT_NEAR(layer.get_bias_gradient()(0), 36.0, 1e-12);
+
+    MatrixXd expected_input_gradient(2, 4);
+    expected_input_gradient << 2.0, 4.0, 6.0, 8.0,
+                               10.0, 12.0, 14.0, 16.0;
+    EXPECT_TRUE(input_gradient.isApprox(expected_input_gradient, 1e-12));
+}
+
+TEST(Conv2DGradientRegressionTest, SigmoidAndTanhDerivativesMatchFiniteDifferences) {
+    const MatrixXd input = MatrixXd::Ones(1, 1);
+    const MatrixXd gradient = MatrixXd::Ones(1, 1);
+    constexpr double epsilon = 1e-6;
+
+    for (const std::string& activation : {std::string("sigmoid"), std::string("tanh")}) {
+        Conv2DLayer layer(1, 1, 1, "valid", activation);
+        layer.set_input_shape(1);
+        layer.set_weights(MatrixXd::Zero(1, 1));
+        layer.set_biases(VectorXd::Zero(1));
+
+        layer.forward(input, true);
+        layer.backward(gradient);
+        const double analytic = layer.get_weights_gradient()(0, 0);
+
+        MatrixXd weights = layer.get_weights();
+        weights(0, 0) = epsilon;
+        layer.set_weights(weights);
+        const double loss_plus = layer.forward(input).sum();
+        weights(0, 0) = -epsilon;
+        layer.set_weights(weights);
+        const double loss_minus = layer.forward(input).sum();
+        const double numeric = (loss_plus - loss_minus) / (2.0 * epsilon);
+
+        EXPECT_NEAR(analytic, numeric, 1e-6) << activation;
+    }
+}
+
+TEST(Conv2DGradientRegressionTest, ClippedActivationHasZeroDerivativeOutsideClipRange) {
+    Conv2DLayer layer(1, 1, 1, "valid", "sigmoid");
+    layer.set_input_shape(1);
+    layer.set_weights(MatrixXd::Constant(1, 1, 12.0));
+    layer.set_biases(VectorXd::Zero(1));
+
+    layer.forward(MatrixXd::Ones(1, 1), true);
+    layer.backward(MatrixXd::Ones(1, 1));
+
+    EXPECT_DOUBLE_EQ(layer.get_weights_gradient()(0, 0), 0.0);
 }

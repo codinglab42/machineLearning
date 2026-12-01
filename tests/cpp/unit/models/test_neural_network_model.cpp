@@ -75,6 +75,17 @@ TEST_F(NeuralNetworkModelTest, ConstructorWithLayerSizes) {
     EXPECT_EQ(nn.get_num_layers(), 3);
 }
 
+TEST_F(NeuralNetworkModelTest, TwoOutputNetworkDefaultsToCategoricalLoss) {
+    NeuralNetwork nn({2, 2});
+    MatrixXd target(4, 2);
+    target << 1, 0, 1, 0, 1, 0, 0, 1;
+    ASSERT_NO_THROW(nn.fit(X_and, target, 2, 4, false));
+    const MatrixXd probabilities = nn.predict_proba(X_and);
+    EXPECT_EQ(probabilities.cols(), 2);
+    EXPECT_TRUE(probabilities.allFinite());
+    EXPECT_NEAR(probabilities.row(0).sum(), 1.0, 1e-12);
+}
+
 TEST_F(NeuralNetworkModelTest, MatrixTargetsUseAllOutputGradients) {
     NeuralNetwork nn({2, 2}, "linear", "linear", OptimizerType::SGD, 0.05);
     nn.set_loss_function("mse");
@@ -101,7 +112,7 @@ TEST_F(NeuralNetworkModelTest, MatrixTargetsUseAllOutputGradients) {
     EXPECT_TRUE(layer->get_biases().isApprox(expected_bias, 1e-12));
 }
 
-TEST_F(NeuralNetworkModelTest, BatchNormPackedBiasIsUpdatedOnce) {
+TEST_F(NeuralNetworkModelTest, BatchNormScaleAndShiftUseGenericParameterUpdates) {
     NeuralNetwork nn({1, 2}, "linear", "linear", OptimizerType::SGD, 0.05);
     nn.add_batch_norm_layer();
     nn.add_dense_layer(1, "linear");
@@ -122,15 +133,17 @@ TEST_F(NeuralNetworkModelTest, BatchNormPackedBiasIsUpdatedOnce) {
     for (int i = static_cast<int>(layers.size()) - 1; i >= 0; --i) {
         gradient = layers[i]->backward(gradient);
     }
-    MatrixXd expected = layers[1]->get_weights();
+    MatrixXd expected_weights = layers[1]->get_weights();
     MatrixXd weight_gradient = layers[1]->get_weights_gradient();
     if (weight_gradient.norm() > 1.0) {
         weight_gradient /= weight_gradient.norm();
     }
-    expected -= 0.05 * weight_gradient;
+    expected_weights -= 0.05 * weight_gradient;
+    VectorXd expected_bias = layers[1]->get_biases() - 0.05 * layers[1]->get_bias_gradient();
 
     nn.fit(X, y, 1, 4, false);
-    EXPECT_TRUE(layers[1]->get_weights().isApprox(expected, 1e-12));
+    EXPECT_TRUE(layers[1]->get_weights().isApprox(expected_weights, 1e-12));
+    EXPECT_TRUE(layers[1]->get_biases().isApprox(expected_bias, 1e-12));
 }
 
 TEST_F(NeuralNetworkModelTest, DenseInitializationUsesConfiguredSeed) {

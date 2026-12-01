@@ -63,6 +63,8 @@ namespace layers {
         SequenceTensor backward_sequence(const SequenceTensor& gradient);
 
     protected:
+        Eigen::MatrixXd apply_activation(const Eigen::MatrixXd& z, const std::string& activation) const;
+        Eigen::MatrixXd apply_activation_derivative(const Eigen::MatrixXd& z, const std::string& activation) const;
         void clear_sequence_cache() {
             sequence_caches_.clear();
             sequence_time_steps_ = 0;

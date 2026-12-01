@@ -2,6 +2,9 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 #include <cmath>
+#include <cstring>
+#include <limits>
+#include <sstream>
 #include "utils/serializable.h"
 #include "components/optimizers/sgd_optimizer.h"
 #include "components/optimizers/momentum_optimizer.h"
@@ -44,6 +47,115 @@ TEST_F(OptimizerTest, LearningRateDecay) {
     // Dopo 5 iterazioni: lr = 1.0 / (1.0 + 0.1*5) = 1.0/1.5 = 0.666...
     EXPECT_NEAR(optimizer.get_current_learning_rate(), 0.6666667, 1e-6);
     EXPECT_EQ(optimizer.get_iterations(), 5);
+}
+
+TEST_F(OptimizerTest, RejectsInvalidBaseParameters) {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_THROW(SGDOptimizer(0.0), ml_exception::InvalidParameterException);
+    EXPECT_THROW({
+        SGDOptimizer invalid(nan);
+    }, ml_exception::InvalidParameterException);
+    EXPECT_THROW(SGDOptimizer(0.1, -0.1), ml_exception::InvalidParameterException);
+    EXPECT_THROW(SGDOptimizer(0.1, std::numeric_limits<double>::infinity()),
+                 ml_exception::InvalidParameterException);
+    EXPECT_THROW(MomentumOptimizer(0.1, -0.1), ml_exception::InvalidParameterException);
+    EXPECT_THROW(MomentumOptimizer(0.1, 1.0), ml_exception::InvalidParameterException);
+    EXPECT_THROW({
+        MomentumOptimizer invalid(0.1, nan);
+    }, ml_exception::InvalidParameterException);
+    EXPECT_THROW(AdamOptimizer(0.1, nan), ml_exception::InvalidParameterException);
+    EXPECT_THROW(AdamOptimizer(0.1, 0.9, 0.999, nan),
+                 ml_exception::InvalidParameterException);
+    EXPECT_THROW(RMSpropOptimizer(0.1, nan), ml_exception::InvalidParameterException);
+    EXPECT_THROW(RMSpropOptimizer(0.1, 0.9, nan),
+                 ml_exception::InvalidParameterException);
+    EXPECT_THROW(AdagradOptimizer(0.1, nan), ml_exception::InvalidParameterException);
+
+    SGDOptimizer optimizer;
+    EXPECT_THROW(optimizer.set_learning_rate(0.0), ml_exception::InvalidParameterException);
+    EXPECT_THROW(optimizer.set_learning_rate(nan), ml_exception::InvalidParameterException);
+    EXPECT_THROW(optimizer.set_decay(-0.1), ml_exception::InvalidParameterException);
+    EXPECT_THROW(optimizer.set_decay(nan), ml_exception::InvalidParameterException);
+}
+
+TEST_F(OptimizerTest, RejectsInvalidSerializedOptimizerSettings) {
+    SGDOptimizer original;
+    std::ostringstream out(std::ios::binary);
+    original.serialize(out);
+    const std::string serialized = out.str();
+
+    for (const auto& invalid : {
+             std::pair<std::size_t, double>{0, std::numeric_limits<double>::quiet_NaN()},
+             {sizeof(double), -0.1}}) {
+        std::string data = serialized;
+        std::memcpy(&data[invalid.first], &invalid.second, sizeof(invalid.second));
+        std::istringstream in(data, std::ios::binary);
+        SGDOptimizer restored;
+        EXPECT_THROW(restored.deserialize(in), ml_exception::DeserializationException);
+    }
+
+    std::string invalid_iterations = serialized;
+    const int iterations = -1;
+    std::memcpy(&invalid_iterations[2 * sizeof(double)], &iterations, sizeof(iterations));
+    std::istringstream in(invalid_iterations, std::ios::binary);
+    SGDOptimizer restored;
+    EXPECT_THROW(restored.deserialize(in), ml_exception::DeserializationException);
+}
+
+TEST_F(OptimizerTest, RejectsInvalidSerializedOptimizerHyperparameters) {
+    {
+        MomentumOptimizer original;
+        std::ostringstream out(std::ios::binary);
+        original.serialize(out);
+        std::string data = out.str();
+        const double momentum = 1.0;
+        std::memcpy(&data[2 * sizeof(double) + sizeof(int)], &momentum, sizeof(momentum));
+        std::istringstream in(data, std::ios::binary);
+        MomentumOptimizer restored;
+        EXPECT_THROW(restored.deserialize(in), ml_exception::DeserializationException);
+
+        data = out.str();
+        const char invalid_nesterov = 2;
+        std::memcpy(&data[2 * sizeof(double) + sizeof(int) + sizeof(double)],
+                    &invalid_nesterov, sizeof(invalid_nesterov));
+        std::istringstream invalid_flag_in(data, std::ios::binary);
+        MomentumOptimizer invalid_flag_restored;
+        EXPECT_THROW(invalid_flag_restored.deserialize(invalid_flag_in),
+                     ml_exception::DeserializationException);
+    }
+    {
+        AdamOptimizer original;
+        std::ostringstream out(std::ios::binary);
+        original.serialize(out);
+        std::string data = out.str();
+        const double beta1 = 1.0;
+        std::memcpy(&data[2 * sizeof(double) + sizeof(int)], &beta1, sizeof(beta1));
+        std::istringstream in(data, std::ios::binary);
+        AdamOptimizer restored;
+        EXPECT_THROW(restored.deserialize(in), ml_exception::DeserializationException);
+    }
+    {
+        RMSpropOptimizer original;
+        std::ostringstream out(std::ios::binary);
+        original.serialize(out);
+        std::string data = out.str();
+        const double rho = 1.0;
+        std::memcpy(&data[2 * sizeof(double) + sizeof(int)], &rho, sizeof(rho));
+        std::istringstream in(data, std::ios::binary);
+        RMSpropOptimizer restored;
+        EXPECT_THROW(restored.deserialize(in), ml_exception::DeserializationException);
+    }
+    {
+        AdagradOptimizer original;
+        std::ostringstream out(std::ios::binary);
+        original.serialize(out);
+        std::string data = out.str();
+        const double epsilon = 0.0;
+        std::memcpy(&data[2 * sizeof(double) + sizeof(int)], &epsilon, sizeof(epsilon));
+        std::istringstream in(data, std::ios::binary);
+        AdagradOptimizer restored;
+        EXPECT_THROW(restored.deserialize(in), ml_exception::DeserializationException);
+    }
 }
 
 TEST_F(OptimizerTest, Reset) {
@@ -564,7 +676,7 @@ TEST_F(OptimizerTest, SGDSerialization) {
     std::stringstream ss;
     original.serialize(ss);
     
-    SGDOptimizer deserialized(0.0, 0.0);
+    SGDOptimizer deserialized(0.01, 0.0);
     deserialized.deserialize(ss);
     
     EXPECT_DOUBLE_EQ(deserialized.get_learning_rate(), original.get_learning_rate());
@@ -578,7 +690,7 @@ TEST_F(OptimizerTest, MomentumSerialization) {
     std::stringstream ss;
     original.serialize(ss);
     
-    MomentumOptimizer deserialized(0.0, 0.0);
+    MomentumOptimizer deserialized(0.01, 0.0);
     deserialized.deserialize(ss);
     
     EXPECT_DOUBLE_EQ(deserialized.get_learning_rate(), original.get_learning_rate());

@@ -40,7 +40,7 @@ namespace layers {
         }
         
         Eigen::VectorXd get_biases() const override { return beta_; }
-        void set_biases(const Eigen::VectorXd& biases) override { beta_ = biases; }
+        void set_biases(const Eigen::VectorXd& biases) override;
         void set_input_shape(int input_size) override;
 
         
@@ -49,7 +49,7 @@ namespace layers {
         void set_weights_gradient(const Eigen::MatrixXd& gradient) override { weights_gradient_ = gradient; }
         void set_bias_gradient(const Eigen::VectorXd& gradient) override { bias_gradient_ = gradient; }
 
-        bool get_use_bias() const { return use_bias_; }
+        bool get_use_bias() const override { return use_bias_; }
         
     private:
         std::shared_ptr<BatchNormCache> get_specific_cache() const {

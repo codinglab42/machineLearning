@@ -10,7 +10,8 @@ namespace layers {
 BatchNormLayer::BatchNormLayer(double epsilon, double momentum)
     : epsilon_(epsilon), momentum_(momentum), input_size_(0), use_bias_(true) {
     
-    ML_CHECK_PARAM(epsilon > 0, "epsilon", "must be > 0", "BatchNormLayer");
+    ML_CHECK_PARAM(std::isfinite(epsilon) && epsilon > 0,
+                   "epsilon", "must be finite and > 0", "BatchNormLayer");
     ML_CHECK_PARAM(momentum > 0 && momentum <= 1, "momentum", "must be in (0,1]", "BatchNormLayer");
     
     cache_ = nullptr;
@@ -105,26 +106,43 @@ Eigen::MatrixXd BatchNormLayer::backward(const Eigen::MatrixXd& gradient) {
     }
     
     auto bn_cache = get_specific_cache();
-    int batch_size = gradient.rows();
-    
+    if (!bn_cache || !bn_cache->is_valid()) {
+        ML_THROW_FITTING_ERROR("BatchNormLayer", "cache is invalid. Call forward first.");
+    }
+
+    const Eigen::Index batch_size = bn_cache->input_cache.rows();
+    if (gradient.rows() != batch_size || gradient.cols() != input_size_) {
+        ML_THROW_DIMENSION_MISMATCH("backward gradient",
+            batch_size, input_size_,
+            gradient.rows(), gradient.cols(), "BatchNormLayer");
+    }
+
+    const bool training_cache_valid =
+        !bn_cache->training ||
+        (bn_cache->x_centered.rows() == batch_size &&
+         bn_cache->x_centered.cols() == input_size_ &&
+         bn_cache->inv_std.size() == input_size_);
+    if (bn_cache->input_cache.cols() != input_size_ ||
+        bn_cache->output_cache.rows() != batch_size ||
+        bn_cache->output_cache.cols() != input_size_ ||
+        bn_cache->x_norm.rows() != batch_size ||
+        bn_cache->x_norm.cols() != input_size_ ||
+        !training_cache_valid) {
+        ML_THROW_FITTING_ERROR("BatchNormLayer", "cache dimensions are invalid. Call forward again.");
+    }
+
     // 1. Gradiente per i parametri (gamma e beta)
     Eigen::VectorXd dgamma = (bn_cache->x_norm.array() * gradient.array()).matrix().colwise().sum();
     Eigen::VectorXd dbeta = gradient.colwise().sum();
     
-    // UNIFICA: get_weights() restituisce [input_size, 2] (gamma, beta)
-    // Quindi weights_gradient_ deve avere le stesse dimensioni
-    weights_gradient_.resize(dgamma.size(), 2);
-    weights_gradient_.col(0) = dgamma;
-    weights_gradient_.col(1) = dbeta;
-    
-    // bias_gradient_ non viene usato per BatchNorm (gamma e beta sono i "pesi")
-    bias_gradient_.resize(0);
+    weights_gradient_ = dgamma;
+    bias_gradient_ = dbeta;
     
     // 2. Gradiente rispetto all'input normalizzato (dx_norm)
     Eigen::MatrixXd dx_norm = gradient.array().rowwise() * gamma_.transpose().array();
     
     if (bn_cache->training) {
-        const int variance_denominator = batch_size > 1 ? batch_size - 1 : 1;
+        const Eigen::Index variance_denominator = batch_size > 1 ? batch_size - 1 : 1;
         // Prepariamo i termini intermedi
         Eigen::ArrayXd inv_std = bn_cache->inv_std.array();
         
@@ -154,18 +172,23 @@ Eigen::MatrixXd BatchNormLayer::backward(const Eigen::MatrixXd& gradient) {
 }
 
 Eigen::MatrixXd BatchNormLayer::get_weights() const {
-    Eigen::MatrixXd weights(gamma_.size(), 2);
+    Eigen::MatrixXd weights(gamma_.size(), 1);
     weights.col(0) = gamma_;
-    weights.col(1) = beta_;
     return weights;
 }
 
 void BatchNormLayer::set_weights(const Eigen::MatrixXd& weights) {
-    if (weights.rows() != gamma_.size() || weights.cols() != 2) {
+    if (weights.rows() != gamma_.size() || weights.cols() != 1) {
         ML_THROW_PARAMETER_ERROR("weights", "invalid dimensions", "BatchNormLayer");
     }
     gamma_ = weights.col(0);
-    beta_ = weights.col(1);
+}
+
+void BatchNormLayer::set_biases(const Eigen::VectorXd& biases) {
+    if (biases.size() != beta_.size()) {
+        ML_THROW_PARAMETER_ERROR("biases", "invalid dimensions", "BatchNormLayer");
+    }
+    beta_ = biases;
 }
 
 int BatchNormLayer::get_parameter_count() const {
@@ -206,58 +229,56 @@ void BatchNormLayer::serialize(std::ostream& out) const {
 
 
 void BatchNormLayer::deserialize(std::istream& in) {
-    // 1. Leggi input_size (int32_t)
-    int32_t input_size;
-    in.read(reinterpret_cast<char*>(&input_size), sizeof(int32_t));
-    
+    int32_t input_size = 0;
+    if (!in.read(reinterpret_cast<char*>(&input_size), sizeof(input_size))) {
+        ML_THROW_DESERIALIZATION_ERROR("Truncated input_size", "BatchNormLayer");
+    }
+
     if (input_size <= 0) {
         ML_THROW_DESERIALIZATION_ERROR(
             "Invalid input_size: " + std::to_string(input_size), "BatchNormLayer");
     }
-    
-    input_size_ = input_size;
-    
-    // 2. Leggi epsilon (double)
-    double epsilon;
-    in.read(reinterpret_cast<char*>(&epsilon), sizeof(double));
-    epsilon_ = epsilon;
-    
-    // 3. Leggi momentum (double)
-    double momentum;
-    in.read(reinterpret_cast<char*>(&momentum), sizeof(double));
-    momentum_ = momentum;
-    
-    // 4. ALLOCA strutture dati (NON inizializzare!)
-    gamma_.resize(input_size_);
-    beta_.resize(input_size_);
-    running_mean_.resize(input_size_);
-    running_var_.resize(input_size_);
-    
-    weights_gradient_.resize(input_size_, 1);
-    bias_gradient_.resize(input_size_);
-    
-    // 5. Leggi gamma
-    in.read(reinterpret_cast<char*>(gamma_.data()), input_size_ * sizeof(double));
-    
-    // 6. Leggi beta
-    in.read(reinterpret_cast<char*>(beta_.data()), input_size_ * sizeof(double));
-    
-    // 7. Leggi running_mean
-    in.read(reinterpret_cast<char*>(running_mean_.data()), input_size_ * sizeof(double));
-    
-    // 8. Leggi running_var
-    in.read(reinterpret_cast<char*>(running_var_.data()), input_size_ * sizeof(double));
-    
-    // 9. Leggi gradienti (opzionale, dipende se vuoi salvarli)
-    // in.read(reinterpret_cast<char*>(weights_gradient_.data()), input_size_ * sizeof(double));
-    // in.read(reinterpret_cast<char*>(bias_gradient_.data()), input_size_ * sizeof(double));
-    
-    // 10. Ricrea cache
-    cache_ = std::make_shared<BatchNormCache>();
-    
-    if (!in.good() && !in.eof()) {
-        ML_THROW_DESERIALIZATION_ERROR("Stream error", "BatchNormLayer");
+
+    double epsilon = 0.0;
+    double momentum = 0.0;
+    if (!in.read(reinterpret_cast<char*>(&epsilon), sizeof(epsilon)) ||
+        !in.read(reinterpret_cast<char*>(&momentum), sizeof(momentum))) {
+        ML_THROW_DESERIALIZATION_ERROR("Truncated BatchNormLayer settings", "BatchNormLayer");
     }
+    if (!std::isfinite(epsilon) || epsilon <= 0.0) {
+        ML_THROW_DESERIALIZATION_ERROR("Invalid epsilon", "BatchNormLayer");
+    }
+    if (!std::isfinite(momentum) || momentum <= 0.0 || momentum > 1.0) {
+        ML_THROW_DESERIALIZATION_ERROR("Invalid momentum", "BatchNormLayer");
+    }
+
+    const auto vector_bytes =
+        static_cast<std::streamsize>(input_size) * static_cast<std::streamsize>(sizeof(double));
+    Eigen::VectorXd gamma(input_size);
+    Eigen::VectorXd beta(input_size);
+    Eigen::VectorXd running_mean(input_size);
+    Eigen::VectorXd running_var(input_size);
+    const auto read_vector = [&in, vector_bytes](Eigen::VectorXd& vector, const char* name) {
+        if (!in.read(reinterpret_cast<char*>(vector.data()), vector_bytes)) {
+            ML_THROW_DESERIALIZATION_ERROR(
+                std::string("Truncated ") + name, "BatchNormLayer");
+        }
+    };
+    read_vector(gamma, "gamma");
+    read_vector(beta, "beta");
+    read_vector(running_mean, "running_mean");
+    read_vector(running_var, "running_var");
+
+    input_size_ = input_size;
+    epsilon_ = epsilon;
+    momentum_ = momentum;
+    gamma_ = std::move(gamma);
+    beta_ = std::move(beta);
+    running_mean_ = std::move(running_mean);
+    running_var_ = std::move(running_var);
+    weights_gradient_ = Eigen::MatrixXd::Zero(input_size_, 1);
+    bias_gradient_ = Eigen::VectorXd::Zero(input_size_);
+    cache_ = std::make_shared<BatchNormCache>();
 }
 
 std::string BatchNormLayer::get_config() const {

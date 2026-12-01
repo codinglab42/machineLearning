@@ -5,6 +5,7 @@
 #include <string>
 #include <unordered_map>
 #include <functional>
+#include <cmath>
 #include "components/optimizers/optimizer.h"
 #include "components/optimizers/sgd_optimizer.h"
 #include "components/optimizers/momentum_optimizer.h"
@@ -85,6 +86,9 @@ namespace models {
             double decay = params.count("decay") ? params.at("decay") : 0.0;
             bool nesterov = params.count("nesterov") ? static_cast<bool>(params.at("nesterov")) : false;
             
+            if (!std::isfinite(momentum) || momentum < 0.0 || momentum >= 1.0) {
+                ML_THROW_PARAMETER_ERROR("momentum", "must be finite and in [0, 1)", "OptimizerFactory");
+            }
             if (momentum > 0.0) {
                 return std::make_unique<MomentumOptimizer>(lr, momentum, decay, nesterov);
             } else {

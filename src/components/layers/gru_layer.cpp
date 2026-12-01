@@ -8,6 +8,13 @@
 
 namespace layers {
 
+namespace {
+bool supported_activation(const std::string& activation) {
+    return activation == "tanh" || activation == "sigmoid" ||
+           activation == "relu" || activation == "linear";
+}
+}
+
 // ============================================================================
 // COSTRUTTORI
 // ============================================================================
@@ -21,6 +28,10 @@ GRULayer::GRULayer(int units, int input_size,
     
     ML_CHECK_PARAM(units > 0, "units", "must be > 0", "GRULayer");
     ML_CHECK_PARAM(input_size > 0, "input_size", "must be > 0", "GRULayer");
+    ML_CHECK_PARAM(supported_activation(activation), "activation",
+                   "must be tanh, sigmoid, relu or linear", "GRULayer");
+    ML_CHECK_PARAM(supported_activation(recurrent_activation), "recurrent_activation",
+                   "must be tanh, sigmoid, relu or linear", "GRULayer");
     
     double scale = std::sqrt(2.0 / (input_size + units));
     std::random_device rd;
@@ -52,8 +63,8 @@ GRULayer::GRULayer(int units, int input_size,
     
     hidden_state_.resize(0, 0);
     cache_ = nullptr;
-    weights_gradient_.resize(0, 0);
-    bias_gradient_.resize(0);
+    weights_gradient_ = Eigen::MatrixXd::Zero((input_size_ + units_) * 3, units_);
+    bias_gradient_ = Eigen::VectorXd::Zero(use_bias_ ? units_ * 3 : 0);
 }
 
 // ============================================================================
@@ -61,7 +72,7 @@ GRULayer::GRULayer(int units, int input_size,
 // ============================================================================
 
 void GRULayer::set_input_shape(int input_size) {
-    clear_sequence_cache();
+    clear_cache();
     ML_CHECK_PARAM(input_size > 0, "input_size", "must be > 0", "GRULayer");
     
     input_size_ = input_size;
@@ -165,32 +176,6 @@ Eigen::MatrixXd GRULayer::get_hidden_state() const {
 }
 
 // ============================================================================
-// FUNZIONI DI ATTIVAZIONE
-// ============================================================================
-
-Eigen::MatrixXd GRULayer::sigmoid(const Eigen::MatrixXd& x) const {
-    Eigen::MatrixXd x_clipped = x.cwiseMax(-10.0).cwiseMin(10.0);
-    return (1.0 / (1.0 + (-x_clipped).array().exp())).matrix();
-}
-
-Eigen::MatrixXd GRULayer::sigmoid_derivative(const Eigen::MatrixXd& x) const {
-    Eigen::MatrixXd sig = sigmoid(x);
-    return (sig.array() * (1.0 - sig.array()) *
-            ((x.array() >= -10.0) && (x.array() <= 10.0)).cast<double>()).matrix();
-}
-
-Eigen::MatrixXd GRULayer::tanh(const Eigen::MatrixXd& x) const {
-    Eigen::MatrixXd x_clipped = x.cwiseMax(-10.0).cwiseMin(10.0);
-    return x_clipped.array().tanh().matrix();
-}
-
-Eigen::MatrixXd GRULayer::tanh_derivative(const Eigen::MatrixXd& x) const {
-    Eigen::MatrixXd t = tanh(x);
-    return ((1.0 - t.array().square()) *
-            ((x.array() >= -10.0) && (x.array() <= 10.0)).cast<double>()).matrix();
-}
-
-// ============================================================================
 // FORWARD PASS
 // ============================================================================
 
@@ -249,8 +234,8 @@ Eigen::MatrixXd GRULayer::forward(const Eigen::MatrixXd& input, bool training) {
         z_z.rowwise() += bias_z.transpose();
     }
     
-    Eigen::MatrixXd r_t = sigmoid(z_r);
-    Eigen::MatrixXd z_t = sigmoid(z_z);
+    Eigen::MatrixXd r_t = apply_activation(z_r, recurrent_activation_);
+    Eigen::MatrixXd z_t = apply_activation(z_z, recurrent_activation_);
     
     // Calcolo candidate hidden (h_tilde)
     Eigen::MatrixXd h_prev_weighted = r_t.array() * hidden_state_.array();
@@ -260,7 +245,7 @@ Eigen::MatrixXd GRULayer::forward(const Eigen::MatrixXd& input, bool training) {
         z_h.rowwise() += bias_h.transpose();
     }
     
-    Eigen::MatrixXd h_tilde = tanh(z_h);
+    Eigen::MatrixXd h_tilde = apply_activation(z_h, activation_);
     
     // Aggiornamento hidden state
     Eigen::MatrixXd h_t = (1.0 - z_t.array()) * hidden_state_.array() + z_t.array() * h_tilde.array();
@@ -295,12 +280,12 @@ Eigen::MatrixXd GRULayer::backward_step(const Eigen::MatrixXd& gradient,
                                         Eigen::MatrixXd& previous_hidden_gradient,
                                         Eigen::MatrixXd& previous_cell_gradient) {
     if (!cache_ || !cache_->training) {
-        return gradient;
+        ML_THROW_FITTING_ERROR("GRULayer", "backward requires a training forward pass.");
     }
     
     auto gru_cache = get_specific_cache();
     if (!gru_cache) {
-        return gradient;
+        ML_THROW_FITTING_ERROR("GRULayer", "invalid training cache.");
     }
     
     int batch_size = gru_cache->batch_size;
@@ -324,9 +309,9 @@ Eigen::MatrixXd GRULayer::backward_step(const Eigen::MatrixXd& gradient,
     Eigen::MatrixXd dH = gradient;
     
     // 2. Calcolo dei gradienti intermedi dei Gate
-    Eigen::MatrixXd dZ_t = dH.array() * (h_tilde - prev_h).array() * sigmoid_derivative(z_z).array();
-    Eigen::MatrixXd dH_tilde = dH.array() * z_t.array() * tanh_derivative(z_h).array();
-    Eigen::MatrixXd dR_t = (dH_tilde * recurrent_h.transpose()).array() * prev_h.array() * sigmoid_derivative(z_r).array();
+    Eigen::MatrixXd dZ_t = dH.array() * (h_tilde - prev_h).array() * apply_activation_derivative(z_z, recurrent_activation_).array();
+    Eigen::MatrixXd dH_tilde = dH.array() * z_t.array() * apply_activation_derivative(z_h, activation_).array();
+    Eigen::MatrixXd dR_t = (dH_tilde * recurrent_h.transpose()).array() * prev_h.array() * apply_activation_derivative(z_r, recurrent_activation_).array();
     previous_hidden_gradient =
         (dH.array() * (1.0 - z_t.array())).matrix() +
         dZ_t * recurrent_z.transpose() + dR_t * recurrent_r.transpose() +
@@ -502,6 +487,7 @@ void GRULayer::deserialize(std::istream& in) {
 }
 
 void GRULayer::deserialize_versioned(std::istream& in, uint32_t version) {
+    clear_cache();
     if (version > get_version()) {
         throw ml_exception::DeserializationException("Unsupported GRULayer version", "GRULayer");
     }
@@ -529,6 +515,9 @@ void GRULayer::deserialize_versioned(std::istream& in, uint32_t version) {
     
     activation_ = read_str();
     recurrent_activation_ = read_str();
+    if (!supported_activation(activation_) || !supported_activation(recurrent_activation_)) {
+        throw ml_exception::DeserializationException("Unsupported GRU activation", "GRULayer");
+    }
     
     int8_t use_bias_flag;
     in.read(reinterpret_cast<char*>(&use_bias_flag), sizeof(int8_t));
@@ -578,6 +567,11 @@ void GRULayer::deserialize_versioned(std::istream& in, uint32_t version) {
     if (use_bias_) {
         bias_gradient_.resize(3 * units_);
         bias_gradient_.setZero();
+    } else {
+        bias_r.resize(0);
+        bias_z.resize(0);
+        bias_h.resize(0);
+        bias_gradient_.resize(0);
     }
     
     // Inizializza stato

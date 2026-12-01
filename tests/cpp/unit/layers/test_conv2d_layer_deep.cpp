@@ -81,3 +81,35 @@ TEST_F(Conv2DLayerTest, ParameterCount) {
     int expected = filters * kernel_size * kernel_size + filters;
     EXPECT_EQ(params, expected);
 }
+
+TEST(Conv2DLayerRegressionTest, SamePaddingUsesCenteredZeroPadding) {
+    Conv2DLayer layer(1, 3, 1, "same", "linear");
+    layer.set_input_shape(9);
+    layer.set_weights(MatrixXd::Ones(1, 9));
+    layer.set_biases(VectorXd::Zero(1));
+
+    MatrixXd input(1, 9);
+    input << 1.0, 2.0, 3.0,
+             4.0, 5.0, 6.0,
+             7.0, 8.0, 9.0;
+    MatrixXd expected_output(1, 9);
+    expected_output << 12.0, 21.0, 16.0,
+                       27.0, 45.0, 33.0,
+                       24.0, 39.0, 28.0;
+
+    EXPECT_TRUE(layer.forward(input, true).isApprox(expected_output, 1e-12));
+
+    MatrixXd expected_input_gradient(1, 9);
+    expected_input_gradient << 4.0, 6.0, 4.0,
+                               6.0, 9.0, 6.0,
+                               4.0, 6.0, 4.0;
+    EXPECT_TRUE(layer.backward(MatrixXd::Ones(1, 9)).isApprox(expected_input_gradient, 1e-12));
+}
+
+TEST(Conv2DLayerRegressionTest, RejectsIncompatibleInputAndValidKernelShapes) {
+    Conv2DLayer layer(1, 1);
+    EXPECT_ANY_THROW(layer.set_input_shape(8));
+
+    Conv2DLayer oversized_kernel(1, 3, 2, "valid");
+    EXPECT_ANY_THROW(oversized_kernel.set_input_shape(4));
+}

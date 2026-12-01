@@ -29,6 +29,12 @@ A modern, high-performance machine learning library written in C++ with Python b
 | **LSTM** | Long Short-Term Memory |
 | **GRU** | Gated Recurrent Unit |
 
+`Conv2D` currently accepts flattened square, single-channel inputs; `same`
+uses standard zero-padding and `valid` requires the kernel to fit the input.
+`Pooling` accepts flattened square inputs per channel and uses complete
+`valid` windows, discarding any trailing remainder. Call pooling forward with
+`training=true` before requesting its backward gradient.
+
 ### Optimizers
 - SGD
 - Momentum (with Nesterov)
@@ -180,26 +186,53 @@ through 3 retain the state supported by their respective formats.
 For an older standalone GRU payload written without a layer-version header,
 call `GRULayer::deserialize_versioned(stream, 1)`; network and versioned layer
 files select the correct GRU reader automatically.
+Optimizer learning rates must be finite and positive; decay must be finite and
+non-negative. Momentum coefficients are in `[0, 1)`, Adam's beta coefficients
+and RMSprop's rho are in `(0, 1)`, and epsilon values are finite and positive.
 
 Neural-network regularization applies to each trainable layer's weight matrix,
 including any parameters packed into it; separate bias vectors are excluded.
 Its gradient is added before weight-gradient clipping. New network saves preserve
 the regularizer configuration. Older files contain no such configuration and
 load without regularization.
-BatchNorm stores both its scale and shift in its weight matrix; both are updated
-once per training step. For a single-sample batch, its batch variance is zero.
+Regularizer strength must be finite and non-negative; Elastic Net's `l1_ratio`
+must be finite and in `[0, 1]`.
+BatchNorm exposes its scale (`gamma`) as a weight matrix and its shift (`beta`)
+as a bias vector; both are updated through the standard layer interface.
+Regularization and weight-gradient clipping apply to `gamma`; `beta` follows
+the bias-vector behavior. For a single-sample batch, its batch variance is zero.
+Dense layers reject non-finite backward inputs and computed gradients. Their
+sigmoid and tanh activations clamp pre-activations to `[-50, 50]`; their
+derivatives are zero outside that interval and use the interior derivative
+at the endpoints.
+The layer-size neural-network constructor defaults to binary cross-entropy for
+one output and categorical cross-entropy for two or more outputs; choose a loss
+explicitly when another output/loss combination is needed. Categorical
+cross-entropy treats a vector as one sample's class values, equivalent to a
+single-row matrix; this changes the former vector normalization. Both
+cross-entropy losses clamp probabilities to `[1e-7, 1 - 1e-7]` and evaluate
+their gradient formulas at those clamped values. Outside that interval, the
+returned gradient is not the exact derivative of the clamped loss.
 
 ### Recurrent sequences
 
 SimpleRNN, LSTM and GRU accept batch-first sequences of shape
 `(batch_size, time_steps, features)`, reset their hidden (and LSTM cell) state at
 the start of each sequence call, and train using backpropagation through time.
+Single-step matrix forwards retain state between calls of the same batch size;
+backward requires a preceding training forward.
 With `return_sequences=False`, the output is `(batch_size, units)`; with
 `True`, it is `(batch_size, time_steps, units)`. Sequence outputs can feed
 another recurrent layer or be the network output. Non-recurrent layers such as
 Dense require a preceding recurrent layer with `return_sequences=False`.
 Targets must match the network output shape, except a single-output 2D target
 may also be supplied as a 1D vector.
+
+GRU supports `tanh`, `sigmoid`, `relu` and `linear` for both `activation`
+and `recurrent_activation`. The defaults remain `tanh` and `sigmoid`.
+Previously these GRU settings were ignored; existing serialized GRUs with
+non-default settings now use the stored activations and can produce different
+outputs. Unknown activation names are rejected.
 
 ```python
 import ml_core as ml

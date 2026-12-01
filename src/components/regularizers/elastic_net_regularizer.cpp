@@ -1,6 +1,7 @@
 #include <memory>
 #include <Eigen/Dense>
 #include "components/regularizers/elastic_net_regularizer.h"
+#include "exceptions/exception_macros.h"
 #include "utils/serializable.h"
 #include <cmath>
 
@@ -8,10 +9,16 @@ namespace models {
 
     ElasticNetRegularizer::ElasticNetRegularizer(double strength, double l1_ratio)
         : Regularizer(strength), l1_ratio_(l1_ratio) {
-        // l1_ratio deve essere tra 0 e 1
-        if (l1_ratio < 0.0 || l1_ratio > 1.0) {
-            throw std::invalid_argument("l1_ratio must be between 0 and 1");
+        if (!std::isfinite(l1_ratio_) || l1_ratio_ < 0.0 || l1_ratio_ > 1.0) {
+            ML_THROW_PARAMETER_ERROR("l1_ratio", "must be finite and in [0, 1]", "ElasticNetRegularizer");
         }
+    }
+
+    void ElasticNetRegularizer::set_l1_ratio(double ratio) {
+        if (!std::isfinite(ratio) || ratio < 0.0 || ratio > 1.0) {
+            ML_THROW_PARAMETER_ERROR("l1_ratio", "must be finite and in [0, 1]", "ElasticNetRegularizer");
+        }
+        l1_ratio_ = ratio;
     }
 
     double ElasticNetRegularizer::compute_loss(const Eigen::MatrixXd& weights) const {
@@ -59,9 +66,22 @@ namespace models {
     }
 
     void ElasticNetRegularizer::deserialize(std::istream& in) {
-        Regularizer::deserialize(in);
-        using namespace utils;
-        in.read(reinterpret_cast<char*>(&l1_ratio_), sizeof(double));
+        double strength = 0.0;
+        double l1_ratio = 0.0;
+        if (!in.read(reinterpret_cast<char*>(&strength), sizeof(strength))) {
+            ML_THROW_DESERIALIZATION_ERROR("Truncated regularizer settings", "ElasticNetRegularizer");
+        }
+        if (!in.read(reinterpret_cast<char*>(&l1_ratio), sizeof(l1_ratio))) {
+            ML_THROW_DESERIALIZATION_ERROR("Truncated Elastic Net settings", "ElasticNetRegularizer");
+        }
+        if (!std::isfinite(strength) || strength < 0.0) {
+            ML_THROW_DESERIALIZATION_ERROR("Invalid regularizer strength", "ElasticNetRegularizer");
+        }
+        if (!std::isfinite(l1_ratio) || l1_ratio < 0.0 || l1_ratio > 1.0) {
+            ML_THROW_DESERIALIZATION_ERROR("Invalid Elastic Net ratio", "ElasticNetRegularizer");
+        }
+        strength_ = strength;
+        l1_ratio_ = l1_ratio;
     }
 
     std::unique_ptr<Regularizer> ElasticNetRegularizer::clone() const {

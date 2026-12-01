@@ -26,7 +26,7 @@ namespace models {
         
         // Getter specifici
         double get_l1_ratio() const { return l1_ratio_; }
-        void set_l1_ratio(double ratio) { l1_ratio_ = ratio; }
+        void set_l1_ratio(double ratio);
         
     private:
         double l1_ratio_;  // bilanciamento tra L1 e L2 (0 = solo L2, 1 = solo L1)

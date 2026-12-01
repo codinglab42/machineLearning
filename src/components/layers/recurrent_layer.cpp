@@ -46,6 +46,33 @@ void write_step(SequenceTensor& tensor, int step, const Eigen::MatrixXd& values)
 
 } // namespace
 
+Eigen::MatrixXd RecurrentLayer::apply_activation(const Eigen::MatrixXd& z, const std::string& activation) const {
+    Eigen::MatrixXd z_clipped = z.cwiseMax(-10.0).cwiseMin(10.0);
+    if (activation == "tanh") {
+        return z_clipped.array().tanh().matrix();
+    } else if (activation == "sigmoid") {
+        return (1.0 / (1.0 + (-z_clipped).array().exp())).matrix();
+    } else if (activation == "relu") {
+        return z.cwiseMax(0.0);
+    }
+    return z;
+}
+
+Eigen::MatrixXd RecurrentLayer::apply_activation_derivative(const Eigen::MatrixXd& z, const std::string& activation) const {
+    Eigen::MatrixXd z_clipped = z.cwiseMax(-10.0).cwiseMin(10.0);
+    const auto in_range = ((z.array() >= -10.0) && (z.array() <= 10.0)).cast<double>();
+    if (activation == "tanh") {
+        Eigen::MatrixXd tanh_z = z_clipped.array().tanh().matrix();
+        return ((1.0 - tanh_z.array().square()) * in_range).matrix();
+    } else if (activation == "sigmoid") {
+        Eigen::MatrixXd sig = (1.0 / (1.0 + (-z_clipped).array().exp())).matrix();
+        return (sig.array() * (1.0 - sig.array()) * in_range).matrix();
+    } else if (activation == "relu") {
+        return (z.array() > 0.0).cast<double>().matrix();
+    }
+    return Eigen::MatrixXd::Ones(z.rows(), z.cols());
+}
+
 SequenceTensor RecurrentLayer::forward_sequence(const SequenceTensor& input, bool training) {
     input.validate();
     if (!input.is_sequence || input.features != get_input_size()) {

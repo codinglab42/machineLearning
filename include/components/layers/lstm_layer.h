@@ -76,10 +76,6 @@ private:
                                   const Eigen::MatrixXd& cell_gradient,
                                   Eigen::MatrixXd& previous_hidden_gradient,
                                   Eigen::MatrixXd& previous_cell_gradient) override;
-    // Metodi privati
-    Eigen::MatrixXd apply_activation(const Eigen::MatrixXd& z, const std::string& activation) const;
-    Eigen::MatrixXd apply_activation_derivative(const Eigen::MatrixXd& z, const std::string& activation) const;
-    
     std::shared_ptr<LSTMCache> get_specific_cache() const {
         return std::dynamic_pointer_cast<LSTMCache>(cache_);
     }

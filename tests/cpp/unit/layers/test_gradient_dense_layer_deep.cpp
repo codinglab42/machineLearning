@@ -104,6 +104,32 @@ TEST_F(GradientCheckingTest, SoftmaxBackwardMatchesFiniteDifferences) {
     }
 }
 
+TEST_F(GradientCheckingTest, SigmoidBackwardMatchesClippedForward) {
+    DenseLayer layer(1, "sigmoid", true);
+    layer.set_input_shape(1);
+    layer.set_biases(VectorXd::Zero(1));
+    const MatrixXd input = MatrixXd::Ones(1, 1);
+    const MatrixXd upstream = MatrixXd::Constant(1, 1, 1e22);
+    const double epsilon = 1e-5;
+
+    for (double weight : {-51.0, -49.0, 51.0}) {
+        layer.set_weights(MatrixXd::Constant(1, 1, weight));
+        layer.forward(input, true);
+        layer.backward(upstream);
+        const double analytic = layer.get_weights_gradient()(0, 0);
+
+        layer.set_weights(MatrixXd::Constant(1, 1, weight + epsilon));
+        const double plus = layer.forward(input, true)(0, 0) * upstream(0, 0);
+        layer.set_weights(MatrixXd::Constant(1, 1, weight - epsilon));
+        const double minus = layer.forward(input, true)(0, 0) * upstream(0, 0);
+        const double numerical = (plus - minus) / (2 * epsilon);
+        EXPECT_NEAR(analytic, numerical, 1e-6) << "weight = " << weight;
+        if (weight == -49.0) {
+            EXPECT_GT(analytic, 1.0);
+        }
+    }
+}
+
 TEST_F(GradientCheckingTest, DenseLayerWithoutBiasGradient) {
     std::cout << "=== Testing DenseLayer without Bias Gradient ===" << std::endl;
     

@@ -1,6 +1,7 @@
 #include "exceptions/exception_macros.h"
 #include "components/optimizers/rmsprop_optimizer.h"
 #include "utils/serializable.h"
+#include <cmath>
 
 namespace models {
 
@@ -13,20 +14,14 @@ namespace models {
           rho_(rho),
           epsilon_(epsilon),
           momentum_(momentum) {
-        if (learning_rate <= 0.0) {
-            ML_THROW_PARAMETER_ERROR("learning_rate", "must be > 0", "RMSpropOptimizer");
+        if (!std::isfinite(rho_) || rho_ <= 0.0 || rho_ >= 1.0) {
+            ML_THROW_PARAMETER_ERROR("rho", "must be finite and in (0, 1)", "RMSpropOptimizer");
         }
-        if (rho <= 0.0 || rho >= 1.0) {
-            ML_THROW_PARAMETER_ERROR("rho", "must be in (0, 1)", "RMSpropOptimizer");
+        if (!std::isfinite(epsilon_) || epsilon_ <= 0.0) {
+            ML_THROW_PARAMETER_ERROR("epsilon", "must be finite and > 0", "RMSpropOptimizer");
         }
-        if (epsilon <= 0.0) {
-            ML_THROW_PARAMETER_ERROR("epsilon", "must be > 0", "RMSpropOptimizer");
-        }
-        if (decay < 0.0) {
-            ML_THROW_PARAMETER_ERROR("decay", "must be >= 0", "RMSpropOptimizer");
-        }
-        if (momentum < 0.0 || momentum >= 1.0) {
-            ML_THROW_PARAMETER_ERROR("momentum", "must be in [0, 1)", "RMSpropOptimizer");
+        if (!std::isfinite(momentum_) || momentum_ < 0.0 || momentum_ >= 1.0) {
+            ML_THROW_PARAMETER_ERROR("momentum", "must be finite and in [0, 1)", "RMSpropOptimizer");
         }
     }
 
@@ -112,10 +107,21 @@ namespace models {
         utils::read_scalar(in, rho_);
         utils::read_scalar(in, epsilon_);
         utils::read_scalar(in, momentum_);
+        if (!in) {
+            ML_THROW_DESERIALIZATION_ERROR("Truncated RMSprop settings", "RMSpropOptimizer");
+        }
+        if (!std::isfinite(rho_) || rho_ <= 0.0 || rho_ >= 1.0 ||
+            !std::isfinite(epsilon_) || epsilon_ <= 0.0 ||
+            !std::isfinite(momentum_) || momentum_ < 0.0 || momentum_ >= 1.0) {
+            ML_THROW_DESERIALIZATION_ERROR("Invalid RMSprop settings", "RMSpropOptimizer");
+        }
         utils::read_eigen_matrix(in, mean_squared_gradients_w_);
         utils::read_eigen_vector(in, mean_squared_gradients_b_);
         utils::read_eigen_matrix(in, velocity_w_);
         utils::read_eigen_vector(in, velocity_b_);
+        if (!in) {
+            ML_THROW_DESERIALIZATION_ERROR("Truncated RMSprop state", "RMSpropOptimizer");
+        }
     }
 
     std::unique_ptr<Optimizer> RMSpropOptimizer::clone() const {

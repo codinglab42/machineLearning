@@ -31,7 +31,7 @@ namespace models {
         
         // Getter/Setter
         double get_strength() const { return strength_; }
-        void set_strength(double strength) { strength_ = strength; }
+        void set_strength(double strength);
         
         // Restituisce il tipo di regolarizzatore
         virtual RegularizerType get_type() const = 0;

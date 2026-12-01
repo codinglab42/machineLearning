@@ -111,6 +111,116 @@ TEST(RecurrentIntegrationTest, SingleStepGradientsWithPreviousState) {
     }
 }
 
+TEST(RecurrentIntegrationTest, StandaloneConstructorsInitializeGradients) {
+    for (auto& layer : make_recurrent_layers()) {
+        SCOPED_TRACE(layer->get_type());
+        EXPECT_EQ(layer->get_weights_gradient().rows(), layer->get_weights().rows());
+        EXPECT_EQ(layer->get_weights_gradient().cols(), layer->get_weights().cols());
+        layer->forward(Eigen::MatrixXd::Constant(2, 2, 0.3), true);
+        const auto dx = layer->backward(Eigen::MatrixXd::Ones(2, 2));
+        EXPECT_EQ(dx.rows(), 2);
+        EXPECT_EQ(dx.cols(), 2);
+        EXPECT_TRUE(dx.allFinite());
+        EXPECT_TRUE(layer->get_weights_gradient().allFinite());
+        EXPECT_EQ(layer->get_bias_gradient().size(), layer->get_biases().size());
+    }
+}
+
+TEST(RecurrentIntegrationTest, BackwardRequiresTrainingCache) {
+    for (auto& layer : make_recurrent_layers()) {
+        SCOPED_TRACE(layer->get_type());
+        const auto input = Eigen::MatrixXd::Constant(1, 2, 0.3).eval();
+        const auto gradient = Eigen::MatrixXd::Ones(1, 2).eval();
+        EXPECT_THROW(layer->backward(gradient), ml_exception::NotFittedException);
+        layer->forward(input, false);
+        EXPECT_THROW(layer->backward(gradient), ml_exception::NotFittedException);
+        layer->forward(input, true);
+        EXPECT_NO_THROW(layer->backward(gradient));
+        layer->clear_cache();
+        EXPECT_THROW(layer->backward(gradient), ml_exception::NotFittedException);
+        layer->forward(input, true);
+        layer->reset_state();
+        EXPECT_THROW(layer->backward(gradient), ml_exception::NotFittedException);
+        layer->forward(input, true);
+        layer->set_input_shape(2);
+        EXPECT_THROW(layer->backward(gradient), ml_exception::NotFittedException);
+    }
+}
+
+TEST(RecurrentIntegrationTest, DeserializeWithoutBiasClearsOldBiasAndSequenceCache) {
+    auto targets = make_recurrent_layers();
+    std::vector<std::unique_ptr<layers::RecurrentLayer>> sources;
+    sources.push_back(std::make_unique<layers::SimpleRNNLayer>(2, 2, "tanh", false));
+    sources.push_back(std::make_unique<layers::LSTMLayer>(2, 2, "tanh", "sigmoid", false));
+    sources.push_back(std::make_unique<layers::GRULayer>(2, 2, "tanh", "sigmoid", false));
+    const layers::SequenceTensor input{{0.2, 0.3, 0.1, 0.4}, 1, 2, 2, true};
+    for (std::size_t i = 0; i < targets.size(); ++i) {
+        auto& target = *targets[i];
+        auto& source = *sources[i];
+        SCOPED_TRACE(target.get_type());
+        set_test_parameters(target);
+        auto upstream = target.forward_sequence(input, true);
+        upstream.data.assign(upstream.data.size(), 1.0);
+        target.backward_sequence(upstream);
+        ASSERT_GT(target.get_bias_gradient().size(), 0);
+
+        std::stringstream stream;
+        source.serialize(stream);
+        target.deserialize_versioned(stream, source.get_version());
+        EXPECT_FALSE(target.get_use_bias());
+        EXPECT_EQ(target.get_bias_gradient().size(), 0);
+        EXPECT_EQ(target.get_biases().size(), 0);
+        EXPECT_EQ(target.get_weights_gradient().rows(), target.get_weights().rows());
+        EXPECT_EQ(target.get_weights_gradient().cols(), target.get_weights().cols());
+        EXPECT_THROW(target.backward_sequence(upstream), std::invalid_argument);
+        EXPECT_THROW(target.backward(Eigen::MatrixXd::Ones(1, 2)), ml_exception::NotFittedException);
+        const Eigen::MatrixXd step = Eigen::MatrixXd::Constant(1, 2, 0.3);
+        EXPECT_TRUE(target.forward(step, false).isApprox(source.forward(step, false)));
+    }
+}
+
+TEST(RecurrentIntegrationTest, SimpleRnnDeserializationKeepsWeightsGradientShape) {
+    layers::SimpleRNNLayer source(2, 2);
+    std::stringstream stream;
+    source.serialize(stream);
+    layers::SimpleRNNLayer restored;
+    restored.deserialize_versioned(stream, source.get_version());
+    EXPECT_EQ(restored.get_weights_gradient().rows(), restored.get_weights().rows());
+    EXPECT_EQ(restored.get_weights_gradient().cols(), restored.get_weights().cols());
+}
+
+TEST(RecurrentIntegrationTest, GruUsesConfiguredActivations) {
+    layers::GRULayer layer(1, 1, "relu", "linear");
+    Eigen::MatrixXd weights = Eigen::MatrixXd::Zero(6, 1);
+    weights(2, 0) = 1.0;
+    layer.set_weights(weights);
+    Eigen::VectorXd biases(3);
+    biases << 0.5, 0.5, 0.0;
+    layer.set_biases(biases);
+    const auto input = Eigen::MatrixXd::Constant(1, 1, 0.5).eval();
+    EXPECT_NEAR(layer.forward(input, false)(0, 0), 0.25, 1e-12);
+    std::stringstream stream;
+    layer.serialize(stream);
+    layers::GRULayer restored;
+    restored.deserialize_versioned(stream, layer.get_version());
+    layer.reset_state();
+    restored.reset_state();
+    const Eigen::MatrixXd restored_output = restored.forward(input, false);
+    EXPECT_NEAR(restored_output(0, 0), 0.25, 1e-12);
+    EXPECT_TRUE(restored_output.isApprox(layer.forward(input, false)));
+    EXPECT_THROW((layers::GRULayer(1, 1, "unknown", "sigmoid")),
+                 ml_exception::InvalidParameterException);
+    EXPECT_THROW((layers::GRULayer(1, 1, "tanh", "unknown")),
+                 ml_exception::InvalidParameterException);
+    std::string bad_payload = stream.str();
+    const auto activation_pos = bad_payload.find("relu");
+    ASSERT_NE(activation_pos, std::string::npos);
+    bad_payload.replace(activation_pos, 4, "nope");
+    std::istringstream bad_stream(bad_payload);
+    EXPECT_THROW(restored.deserialize_versioned(bad_stream, layer.get_version()),
+                 ml_exception::DeserializationException);
+}
+
 TEST(RecurrentIntegrationTest, ResetAndBatchSizeChangeClearPreviousState) {
     for (auto& layer : make_recurrent_layers()) {
         SCOPED_TRACE(layer->get_type());
@@ -169,6 +279,10 @@ TEST(RecurrentIntegrationTest, SequenceBpttMatchesNumericalGradients) {
     recurrent_layers.push_back(std::make_unique<layers::SimpleRNNLayer>(2, 2, "tanh", false));
     recurrent_layers.push_back(std::make_unique<layers::LSTMLayer>(2, 2, "tanh", "sigmoid", false));
     recurrent_layers.push_back(std::make_unique<layers::GRULayer>(2, 2, "tanh", "sigmoid", false));
+    recurrent_layers.push_back(std::make_unique<layers::GRULayer>(2, 2, "relu", "sigmoid"));
+    recurrent_layers.push_back(std::make_unique<layers::GRULayer>(2, 2, "sigmoid", "tanh"));
+    recurrent_layers.push_back(std::make_unique<layers::GRULayer>(2, 2, "tanh", "relu"));
+    recurrent_layers.push_back(std::make_unique<layers::GRULayer>(2, 2, "linear", "linear"));
     for (auto& layer : recurrent_layers) {
         SCOPED_TRACE(layer->get_config());
         set_test_parameters(*layer);

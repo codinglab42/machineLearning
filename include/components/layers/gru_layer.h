@@ -67,11 +67,6 @@ namespace layers {
                                       const Eigen::MatrixXd& cell_gradient,
                                       Eigen::MatrixXd& previous_hidden_gradient,
                                       Eigen::MatrixXd& previous_cell_gradient) override;
-        Eigen::MatrixXd sigmoid(const Eigen::MatrixXd& x) const;
-        Eigen::MatrixXd sigmoid_derivative(const Eigen::MatrixXd& x) const;
-        Eigen::MatrixXd tanh(const Eigen::MatrixXd& x) const;
-        Eigen::MatrixXd tanh_derivative(const Eigen::MatrixXd& x) const;
-        
         std::shared_ptr<GRUCache> get_specific_cache() const {
             return std::dynamic_pointer_cast<GRUCache>(cache_);
         }

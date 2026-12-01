@@ -1,6 +1,9 @@
 // test/regularizers/regularizer_test.cpp
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include <cstring>
+#include <limits>
+#include <sstream>
 #include "components/regularizers/l1_regularizer.h"
 #include "components/regularizers/l2_regularizer.h"
 #include "components/regularizers/elastic_net_regularizer.h"
@@ -88,6 +91,21 @@ TEST_F(L1RegularizerTest, Serialization) {
     EXPECT_DOUBLE_EQ(deserialized.get_strength(), regularizer->get_strength());
 }
 
+TEST_F(L1RegularizerTest, ValidatesStrengthAndDeserialization) {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_THROW(L1Regularizer(-0.1), ml_exception::InvalidParameterException);
+    EXPECT_THROW(regularizer->set_strength(nan), ml_exception::InvalidParameterException);
+
+    std::ostringstream out(std::ios::binary);
+    regularizer->serialize(out);
+    std::string data = out.str();
+    const double invalid_strength = -0.1;
+    std::memcpy(&data[0], &invalid_strength, sizeof(invalid_strength));
+    std::istringstream in(data, std::ios::binary);
+    L1Regularizer restored;
+    EXPECT_THROW(restored.deserialize(in), ml_exception::DeserializationException);
+}
+
 //=============================================================================
 // L2 REGULARIZER TESTS
 //=============================================================================
@@ -162,9 +180,27 @@ protected:
 };
 
 TEST_P(ElasticNetRegularizerTest, ConstructorValidation) {
-    EXPECT_THROW(ElasticNetRegularizer(0.1, -0.1), std::invalid_argument);
-    EXPECT_THROW(ElasticNetRegularizer(0.1, 1.1), std::invalid_argument);
+    EXPECT_THROW(ElasticNetRegularizer(0.1, -0.1), ml_exception::InvalidParameterException);
+    EXPECT_THROW(ElasticNetRegularizer(0.1, 1.1), ml_exception::InvalidParameterException);
+    EXPECT_THROW(ElasticNetRegularizer(0.1, std::numeric_limits<double>::quiet_NaN()),
+                 ml_exception::InvalidParameterException);
     EXPECT_NO_THROW(ElasticNetRegularizer(0.1, 0.5));
+}
+
+TEST_P(ElasticNetRegularizerTest, ValidatesSettersAndDeserialization) {
+    EXPECT_THROW(ElasticNetRegularizer(-0.1, 0.5), ml_exception::InvalidParameterException);
+    EXPECT_THROW(regularizer->set_l1_ratio(std::numeric_limits<double>::quiet_NaN()),
+                 ml_exception::InvalidParameterException);
+    EXPECT_THROW(regularizer->set_strength(-0.1), ml_exception::InvalidParameterException);
+
+    std::ostringstream out(std::ios::binary);
+    regularizer->serialize(out);
+    std::string data = out.str();
+    const double invalid_ratio = std::numeric_limits<double>::quiet_NaN();
+    std::memcpy(&data[sizeof(double)], &invalid_ratio, sizeof(invalid_ratio));
+    std::istringstream in(data, std::ios::binary);
+    ElasticNetRegularizer restored;
+    EXPECT_THROW(restored.deserialize(in), ml_exception::DeserializationException);
 }
 
 TEST_P(ElasticNetRegularizerTest, ComputeLoss) {

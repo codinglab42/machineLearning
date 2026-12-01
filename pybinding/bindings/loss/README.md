@@ -72,6 +72,12 @@ gradient(y_true: MatrixXd, y_pred: MatrixXd) -> MatrixXd
 name() -> str
 
 Note: y_pred should be probabilities in [0, 1].
+
+Both BCE and CCE clamp predictions to `[1e-7, 1 - 1e-7]` for the
+loss and gradient. Their gradients evaluate the usual loss derivative at
+the clamped probabilities; outside that interval they are not the exact
+derivatives of the clamped loss. This behavior is retained for compatibility.
+
 4. CategoricalCrossEntropyLoss (CCE)
 
 Categorical Cross Entropy - For multi-class classification.
@@ -80,7 +86,7 @@ Constructor:
 
 CategoricalCrossEntropyLoss()
 
-Formula: L = -(1/n) * Σ y_true * log(y_pred)
+Formula for a batch of `n` samples: L = -(1/n) * Σ y_true * log(y_pred)
 
 Methods:
 
@@ -89,7 +95,13 @@ compute_matrix(y_true: MatrixXd, y_pred: MatrixXd) -> float
 gradient(y_true: MatrixXd, y_pred: MatrixXd) -> MatrixXd
 name() -> str
 
-Note: y_pred should be probabilities summing to 1 (softmax output).
+`compute_vector` treats its vectors as the class values of one sample:
+it returns `-Σ y_true * log(y_pred)`, without division by the number of
+classes. This differs from the previous vector behavior, which divided by
+the vector length. `compute_matrix` and `gradient` use one row per sample
+and one column per class; use shape `(1, C)` for a single sample's gradient.
+CCE rejects non-finite targets and predictions. Predictions should be
+probabilities summing to 1 (softmax output).
 5. HuberLoss
 
 Huber Loss - Combines MSE and MAE, robust to outliers.

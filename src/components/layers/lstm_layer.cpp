@@ -60,8 +60,8 @@ LSTMLayer::LSTMLayer(int units, int input_size,
     }
     
     // Gradienti
-    weights_gradient_.resize(0, 0);
-    bias_gradient_.resize(0);
+    weights_gradient_ = Eigen::MatrixXd::Zero((input_size_ + units_) * 4, units_);
+    bias_gradient_ = Eigen::VectorXd::Zero(use_bias_ ? units_ * 4 : 0);
     
     hidden_state_.resize(0, 0);
     cell_state_.resize(0, 0);
@@ -73,7 +73,7 @@ LSTMLayer::LSTMLayer(int units, int input_size,
 // ============================================================================
 
 void LSTMLayer::set_input_shape(int input_size) {
-    clear_sequence_cache();
+    clear_cache();
     ML_CHECK_PARAM(input_size > 0, "input_size", "must be > 0", "LSTMLayer");
     
     input_size_ = input_size;
@@ -184,41 +184,6 @@ Eigen::MatrixXd LSTMLayer::get_hidden_state() const {
 
 Eigen::MatrixXd LSTMLayer::get_cell_state() const {
     return cell_state_;
-}
-
-// ============================================================================
-// FUNZIONI DI ATTIVAZIONE
-// ============================================================================
-
-// In lstm_layer.cpp
-
-Eigen::MatrixXd LSTMLayer::apply_activation(const Eigen::MatrixXd& z, const std::string& activation) const {
-    Eigen::MatrixXd z_clipped = z.cwiseMax(-10.0).cwiseMin(10.0);
-    
-    if (activation == "tanh") {
-        return z_clipped.array().tanh().matrix();
-    } else if (activation == "sigmoid") {
-        return (1.0 / (1.0 + (-z_clipped).array().exp())).matrix();
-    } else if (activation == "relu") {
-        return z.cwiseMax(0.0);
-    }
-    return z;
-}
-
-Eigen::MatrixXd LSTMLayer::apply_activation_derivative(const Eigen::MatrixXd& z, const std::string& activation) const {
-    Eigen::MatrixXd z_clipped = z.cwiseMax(-10.0).cwiseMin(10.0);
-    const auto in_range = ((z.array() >= -10.0) && (z.array() <= 10.0)).cast<double>();
-    
-    if (activation == "tanh") {
-        Eigen::MatrixXd tanh_z = z_clipped.array().tanh().matrix();
-        return ((1.0 - tanh_z.array().square()) * in_range).matrix();
-    } else if (activation == "sigmoid") {
-        Eigen::MatrixXd sig = (1.0 / (1.0 + (-z_clipped).array().exp())).matrix();
-        return (sig.array() * (1.0 - sig.array()) * in_range).matrix();
-    } else if (activation == "relu") {
-        return (z.array() > 0.0).cast<double>().matrix();
-    }
-    return Eigen::MatrixXd::Ones(z.rows(), z.cols());
 }
 
 // ============================================================================
@@ -333,20 +298,13 @@ Eigen::MatrixXd LSTMLayer::backward_step(const Eigen::MatrixXd& gradient,
                                          const Eigen::MatrixXd& cell_gradient,
                                          Eigen::MatrixXd& previous_hidden_gradient,
                                          Eigen::MatrixXd& previous_cell_gradient) {
-    //std::cout << "\n[DEBUG LSTM] --- Entrato in backward ---" << std::endl;
-    if (!cache_) {
-        //std::cout << "[DEBUG LSTM] Errore: cache_ è nullptr!" << std::endl;
-        return gradient;
-    }
-    if (!cache_->training) {
-        //std::cout << "[DEBUG LSTM] Info: training è false, ritorno gradient." << std::endl;
-        return gradient;
+    if (!cache_ || !cache_->training) {
+        ML_THROW_FITTING_ERROR("LSTMLayer", "backward requires a training forward pass.");
     }
     
     auto lstm_cache = get_specific_cache();
     if (!lstm_cache) {
-        //std::cout << "[DEBUG LSTM] Errore: lstm_cache (dynamic_cast) è nullptr!" << std::endl;
-        return gradient;
+        ML_THROW_FITTING_ERROR("LSTMLayer", "invalid training cache.");
     }
     
     int batch_size = lstm_cache->batch_size;
@@ -367,8 +325,7 @@ Eigen::MatrixXd LSTMLayer::backward_step(const Eigen::MatrixXd& gradient,
     //std::cout << "  cell_states size: " << lstm_cache->cell_states.size() << std::endl;
 
     if (lstm_cache->input_gates.empty()) {
-        //std::cout << "[DEBUG LSTM] CRITICO: input_gates è vuoto!" << std::endl;
-        return gradient;
+        ML_THROW_FITTING_ERROR("LSTMLayer", "invalid training cache.");
     }
 
     const Eigen::MatrixXd& i_t = lstm_cache->input_gates[0];
@@ -520,6 +477,7 @@ void LSTMLayer::set_weights(const Eigen::MatrixXd& weights) {
 }
 
 Eigen::VectorXd LSTMLayer::get_biases() const {
+    if (!use_bias_) return Eigen::VectorXd();
     Eigen::VectorXd biases(units_ * 4);
     biases.head(units_) = bias_i_;
     biases.segment(units_, units_) = bias_f_;
@@ -611,6 +569,7 @@ void LSTMLayer::deserialize(std::istream& in) {
 }
 
 void LSTMLayer::deserialize_versioned(std::istream& in, uint32_t version) {
+    clear_cache();
     if (version > get_version()) {
         throw ml_exception::DeserializationException("Unsupported LSTMLayer version", "LSTMLayer");
     }
@@ -690,6 +649,10 @@ void LSTMLayer::deserialize_versioned(std::istream& in, uint32_t version) {
         bias_gradient_.resize(units_ * 4);
         bias_gradient_.setZero();
     } else {
+        bias_i_.resize(0);
+        bias_f_.resize(0);
+        bias_c_.resize(0);
+        bias_o_.resize(0);
         bias_gradient_.resize(0);
     }
     

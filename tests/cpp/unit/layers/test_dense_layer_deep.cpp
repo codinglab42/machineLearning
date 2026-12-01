@@ -1,6 +1,7 @@
 // tests/cpp/unit/layers/test_dense_layer_deep.cpp
 #include <gtest/gtest.h>
 #include <Eigen/Dense>
+#include <limits>
 #include "components/layers/dense_layer.h"
 
 using namespace layers;
@@ -75,6 +76,46 @@ TEST_F(DenseLayerTest, BackwardComputesGradients) {
         EXPECT_GT(layer->get_bias_gradient().norm(), 0);
         EXPECT_EQ(layer->get_bias_gradient().size(), layer->get_output_size()); // Deve essere lungo 3
     }
+}
+
+TEST_F(DenseLayerTest, BackwardRejectsNonFiniteGradients) {
+    layer->set_weights(MatrixXd::Ones(4, 3));
+    layer->set_biases(VectorXd::Zero(3));
+    layer->forward(input, true);
+
+    for (double value : {std::numeric_limits<double>::quiet_NaN(),
+                         std::numeric_limits<double>::infinity()}) {
+        MatrixXd gradient = MatrixXd::Ones(2, 3);
+        gradient(0, 0) = value;
+        EXPECT_THROW(layer->backward(gradient), ml_exception::MLException);
+    }
+}
+
+TEST_F(DenseLayerTest, BackwardRejectsNonFiniteComputedGradient) {
+    DenseLayer softmax(2, "softmax");
+    softmax.set_input_shape(1);
+    MatrixXd weights(1, 2);
+    weights << 2.0, 0.0;
+    softmax.set_weights(weights);
+    softmax.set_biases(VectorXd::Zero(2));
+    softmax.forward(MatrixXd::Ones(1, 1), true);
+    MatrixXd gradient(1, 2);
+    gradient << std::numeric_limits<double>::max(), -std::numeric_limits<double>::max();
+
+    EXPECT_THROW(softmax.backward(gradient), ml_exception::MLException);
+}
+
+TEST_F(DenseLayerTest, BackwardRejectsInvalidCacheAndOverflowedOutput) {
+    DenseLayer linear(1, "linear");
+    linear.set_input_shape(1);
+    linear.set_biases(VectorXd::Zero(1));
+    linear.set_weights(MatrixXd::Ones(1, 1));
+    linear.forward(MatrixXd::Constant(1, 1, std::numeric_limits<double>::quiet_NaN()), true);
+    EXPECT_THROW(linear.backward(MatrixXd::Ones(1, 1)), ml_exception::MLException);
+
+    linear.set_weights(MatrixXd::Constant(1, 1, 1e308));
+    linear.forward(MatrixXd::Constant(1, 1, 1e-308), true);
+    EXPECT_THROW(linear.backward(MatrixXd::Constant(1, 1, 2.0)), ml_exception::MLException);
 }
 
 TEST_F(DenseLayerTest, ParameterCount) {

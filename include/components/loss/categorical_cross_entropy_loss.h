@@ -7,9 +7,11 @@ namespace loss {
 
 class CategoricalCrossEntropyLoss : public Loss {
 public:
+    // A vector contains the class values of one sample.
     double compute(const Eigen::VectorXd& y_true, 
                   const Eigen::VectorXd& y_pred) const override;
     
+    // Matrix rows are samples and columns are classes.
     double compute(const Eigen::MatrixXd& y_true,
                   const Eigen::MatrixXd& y_pred) const override;
     

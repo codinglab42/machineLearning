@@ -33,10 +33,10 @@ namespace models {
         // Getter/Setter
         double get_learning_rate() const { return learning_rate_; }
         double get_current_learning_rate() const;
-        void set_learning_rate(double lr) { learning_rate_ = lr; }
+        void set_learning_rate(double lr);
         
         double get_decay() const { return decay_; }
-        void set_decay(double decay) { decay_ = decay; }
+        void set_decay(double decay);
         
         int get_iterations() const { return iterations_; }
         

@@ -66,6 +66,16 @@ class TestFullPipeline(unittest.TestCase):
         np.testing.assert_allclose(probabilities.sum(axis=1), 1.0)
         self.assertLess(nn.loss_history[-1], 0.1)
         np.testing.assert_array_equal(probabilities.argmax(axis=1), y.argmax(axis=1))
+
+    def test_two_output_default_loss_with_matrix_targets(self):
+        X = np.array([[0.0, 0.0], [1.0, 1.0]])
+        y = np.array([[1.0, 0.0], [0.0, 1.0]])
+        nn = ml.NeuralNetwork([2, 2])
+        nn.fit_advanced(X, y, epochs=2, batch_size=2)
+        probabilities = nn.predict_proba(X)
+        self.assertEqual(probabilities.shape, (2, 2))
+        self.assertTrue(np.isfinite(probabilities).all())
+        np.testing.assert_allclose(probabilities.sum(axis=1), 1.0)
     
     def test_neural_network_with_regularization(self):
         """Test NeuralNetwork with L2 regularization"""

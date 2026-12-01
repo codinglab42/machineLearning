@@ -8,6 +8,7 @@
 #include <sstream>
 #include <cstring>
 #include <limits>
+#include <cstdint>
 
 // Include dei tuoi header ufficiali
 #include "models/neural_network.h"
@@ -555,6 +556,40 @@ TEST_F(NeuralNetworkSerializationDebugTest, RejectsInvalidOptimizerDimensions) {
     EXPECT_THROW(restored.deserialize_binary(in), ml_exception::MLException);
 }
 
+TEST_F(NeuralNetworkSerializationDebugTest, RejectsInvalidMomentumInNetworkPayload) {
+    NeuralNetwork original({1, 1}, "linear", "linear", OptimizerType::MOMENTUM, 0.1);
+    original.build(1, 1);
+    std::ostringstream out(std::ios::binary);
+    original.serialize_binary(out);
+    std::string data = out.str();
+    std::istringstream parser(data, std::ios::binary);
+    parser.seekg(sizeof(int) + sizeof(std::uint32_t) + 2 * sizeof(int) + sizeof(double)
+                 + sizeof(bool) + 2 * sizeof(int));
+    std::size_t loss_size = 0, layer_count = 0;
+    utils::read_scalar(parser, loss_size);
+    parser.seekg(loss_size, std::ios::cur);
+    utils::read_scalar(parser, layer_count);
+    for (std::size_t i = 0; i < layer_count; ++i) {
+        layers::deserialize_layer(parser);
+    }
+    std::uint8_t optimizer_type = 0;
+    std::uint64_t payload_size = 0;
+    utils::read_scalar(parser, optimizer_type);
+    utils::read_scalar(parser, payload_size);
+    ASSERT_EQ(optimizer_type, static_cast<std::uint8_t>(OptimizerType::MOMENTUM));
+    const auto payload_offset = static_cast<std::size_t>(parser.tellg());
+    ASSERT_GE(payload_size, 3 * sizeof(double) + sizeof(int));
+    ASSERT_LE(payload_offset + payload_size, data.size());
+    const double invalid_momentum = 1.0;
+    const std::size_t momentum_offset =
+        payload_offset + 2 * sizeof(double) + sizeof(int);
+    std::memcpy(&data[momentum_offset], &invalid_momentum, sizeof(invalid_momentum));
+
+    std::istringstream in(data, std::ios::binary);
+    NeuralNetwork restored;
+    EXPECT_THROW(restored.deserialize_binary(in), ml_exception::MLException);
+}
+
 TEST_F(NeuralNetworkSerializationDebugTest, RestoresRegularizerBeforeTraining) {
     NeuralNetwork original({1, 2, 1}, "linear", "linear", OptimizerType::SGD, 0.1);
     original.set_loss_function("mse");
@@ -584,15 +619,42 @@ TEST_F(NeuralNetworkSerializationDebugTest, RejectsInvalidRegularizerData) {
         original.serialize_binary(out);
         std::string data = out.str();
         ASSERT_FALSE(data.empty());
+        ASSERT_GE(data.size(), sizeof(std::uint64_t));
+        std::size_t rng_size_offset = std::string::npos;
+        for (std::size_t offset = data.size() - sizeof(std::uint64_t) + 1; offset-- > 0;) {
+            std::uint64_t state_size = 0;
+            std::memcpy(&state_size, &data[offset], sizeof(state_size));
+            if (state_size == data.size() - offset - sizeof(state_size)) {
+                rng_size_offset = offset;
+                break;
+            }
+        }
+        ASSERT_NE(rng_size_offset, std::string::npos);
+        const std::size_t regularizer_fields =
+            type == RegularizerType::ELASTIC_NET ? 2 * sizeof(double) : sizeof(double);
+        ASSERT_GE(rng_size_offset, regularizer_fields);
+        const std::size_t strength_offset = rng_size_offset - regularizer_fields;
+
+        std::string invalid_strength_data = data;
+        const double invalid_strength = -0.1;
+        std::memcpy(&invalid_strength_data[strength_offset],
+                    &invalid_strength, sizeof(invalid_strength));
+        std::istringstream invalid_strength_stream(invalid_strength_data, std::ios::binary);
+        NeuralNetwork invalid_strength_model;
+        EXPECT_THROW(invalid_strength_model.deserialize_binary(invalid_strength_stream),
+                     ml_exception::MLException);
+
         if (type == RegularizerType::ELASTIC_NET) {
-            std::string invalid_ratio_data = data;
-            const double invalid_ratio = 1.5;
-            std::memcpy(&invalid_ratio_data[invalid_ratio_data.size() - sizeof(double)],
+            for (const double invalid_ratio : {
+                     1.5, std::numeric_limits<double>::quiet_NaN()}) {
+                std::string invalid_ratio_data = data;
+                std::memcpy(&invalid_ratio_data[rng_size_offset - sizeof(double)],
                         &invalid_ratio, sizeof(invalid_ratio));
-            std::istringstream invalid_ratio_stream(invalid_ratio_data, std::ios::binary);
-            NeuralNetwork invalid_ratio_model;
-            EXPECT_THROW(invalid_ratio_model.deserialize_binary(invalid_ratio_stream),
-                         ml_exception::MLException);
+                std::istringstream invalid_ratio_stream(invalid_ratio_data, std::ios::binary);
+                NeuralNetwork invalid_ratio_model;
+                EXPECT_THROW(invalid_ratio_model.deserialize_binary(invalid_ratio_stream),
+                             ml_exception::MLException);
+            }
         }
         data.pop_back();
         std::istringstream in(data, std::ios::binary);

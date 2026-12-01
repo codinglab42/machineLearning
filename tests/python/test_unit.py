@@ -288,7 +288,46 @@ class TestBindingFactories(unittest.TestCase):
         self.assertEqual(layer.get_type(), "DenseLayer")
 
 
+class TestCategoricalCrossEntropy(unittest.TestCase):
+    def test_vector_is_one_sample_and_rejects_nonfinite_inputs(self):
+        loss = ml.CategoricalCrossEntropyLoss()
+        target = np.array([1.0, 0.0, 0.0])
+        prediction = np.array([0.7, 0.2, 0.1])
+        self.assertAlmostEqual(loss.compute_vector(target, prediction), -np.log(0.7))
+        self.assertAlmostEqual(
+            loss.compute_vector(target, prediction),
+            loss.compute_matrix(target.reshape(1, -1), prediction.reshape(1, -1)),
+        )
+        for value in (np.nan, np.inf, -np.inf):
+            with self.subTest(value=value), self.assertRaisesRegex(
+                RuntimeError, "CategoricalCrossEntropyLoss::compute"
+            ):
+                loss.compute_vector(target, np.array([value, 0.2, 0.1]))
+
+
 class TestEigenLayerBindings(unittest.TestCase):
+    def test_batch_norm_parameter_interface(self):
+        layer = ml.BatchNormLayer()
+        layer.set_input_shape(4)
+        layer.initialize_weights()
+        self.assertEqual(layer.get_weights().shape, (4, 1))
+        self.assertEqual(layer.get_biases().shape, (4,))
+        output = layer.forward(np.ones((3, 4)), True)
+        input_gradient = layer.backward(np.ones_like(output))
+        self.assertEqual(input_gradient.shape, (3, 4))
+        self.assertEqual(layer.get_weights_gradient().shape, (4, 1))
+        self.assertEqual(layer.get_bias_gradient().shape, (4,))
+
+    def test_dense_backward_rejects_nonfinite_gradient(self):
+        layer = ml.DenseLayer(1, "linear")
+        layer.set_input_shape(1)
+        layer.set_weights(np.ones((1, 1)))
+        layer.set_biases(np.zeros(1))
+        layer.forward(np.ones((1, 1)), True)
+        for value in (np.nan, np.inf):
+            with self.subTest(value=value), self.assertRaisesRegex(RuntimeError, "DenseLayer::backward"):
+                layer.backward(np.array([[value]]))
+
     def test_weight_and_bias_setters(self):
         layers = [
             ml.DenseLayer(2, "linear"),

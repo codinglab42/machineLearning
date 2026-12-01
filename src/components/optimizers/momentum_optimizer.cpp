@@ -1,8 +1,10 @@
 #include <memory>
 #include <Eigen/Dense>
+#include "exceptions/exception_macros.h"
 #include "components/optimizers/momentum_optimizer.h"
 #include "utils/serializable.h"
 #include <cmath>
+#include <cstring>
 
 namespace models {
 
@@ -12,7 +14,11 @@ namespace models {
                                          bool nesterov)
         : Optimizer(learning_rate, decay),
           momentum_(momentum),
-          nesterov_(nesterov) {}
+          nesterov_(nesterov) {
+        if (!std::isfinite(momentum_) || momentum_ < 0.0 || momentum_ >= 1.0) {
+            ML_THROW_PARAMETER_ERROR("momentum", "must be finite and in [0, 1)", "MomentumOptimizer");
+        }
+    }
 
     void MomentumOptimizer::initialize_if_needed(int rows, int cols) {
         if (velocity_w_.rows() != rows || velocity_w_.cols() != cols) {
@@ -76,13 +82,30 @@ namespace models {
 
     void MomentumOptimizer::deserialize(std::istream& in) {
         Optimizer::deserialize(in);
-        
+
         utils::read_scalar(in, momentum_);
-        utils::read_scalar(in, nesterov_);
-        
+        char nesterov_data[sizeof(bool)]{};
+        in.read(nesterov_data, sizeof(nesterov_data));
+        if (!in) {
+            ML_THROW_DESERIALIZATION_ERROR("Truncated momentum settings", "MomentumOptimizer");
+        }
+        const bool false_value = false;
+        const bool true_value = true;
+        if (std::memcmp(nesterov_data, &false_value, sizeof(bool)) != 0 &&
+            std::memcmp(nesterov_data, &true_value, sizeof(bool)) != 0) {
+            ML_THROW_DESERIALIZATION_ERROR("Invalid Nesterov flag", "MomentumOptimizer");
+        }
+        if (!std::isfinite(momentum_) || momentum_ < 0.0 || momentum_ >= 1.0) {
+            ML_THROW_DESERIALIZATION_ERROR("Invalid momentum", "MomentumOptimizer");
+        }
+        nesterov_ = std::memcmp(nesterov_data, &true_value, sizeof(bool)) == 0;
+
         // Usa le nuove funzioni
         utils::read_eigen_matrix(in, velocity_w_);
         utils::read_eigen_vector(in, velocity_b_);
+        if (!in) {
+            ML_THROW_DESERIALIZATION_ERROR("Truncated momentum state", "MomentumOptimizer");
+        }
     }
     std::unique_ptr<Optimizer> MomentumOptimizer::clone() const {
         auto clone = std::make_unique<MomentumOptimizer>(learning_rate_, momentum_, decay_, nesterov_);

@@ -27,11 +27,19 @@ PoolingLayer::PoolingLayer(int pool_size, int stride, PoolType type, int channel
 // ========================================================================
 void PoolingLayer::set_input_shape(int input_size) {
     ML_CHECK_PARAM(input_size > 0, "input_size", "must be > 0", "PoolingLayer");
-    
-    input_size_ = input_size;
+    ML_CHECK_PARAM(input_size % channels_ == 0,
+                   "input_size", "must be divisible by channels", "PoolingLayer");
+
     int spatial_elements = input_size / channels_;
-    input_height_ = static_cast<int>(std::sqrt(spatial_elements));
-    input_width_ = input_height_;
+    const int side = static_cast<int>(std::sqrt(spatial_elements));
+    ML_CHECK_PARAM(side * side == spatial_elements,
+                   "input_size", "must describe square channels", "PoolingLayer");
+    ML_CHECK_PARAM(side >= pool_size_,
+                   "pool_size", "must not exceed the input dimensions", "PoolingLayer");
+
+    input_size_ = input_size;
+    input_height_ = side;
+    input_width_ = side;
 }
 
 void PoolingLayer::initialize_weights() {
@@ -85,18 +93,20 @@ Eigen::MatrixXd PoolingLayer::forward(const Eigen::MatrixXd& input, bool trainin
     cache_->clear();
     
     int batch_size = input.rows();
-    input_size_ = input.cols();
-    
+
     if (input_height_ <= 0 || input_width_ <= 0) {
-        int spatial_elements = input_size_ / channels_;
-        input_height_ = static_cast<int>(std::sqrt(spatial_elements));
-        input_width_ = input_height_;
+        set_input_shape(input.cols());
     }
-    
-    if (input_size_ != channels_ * input_height_ * input_width_) {
+
+    if (input_height_ < pool_size_ || input_width_ < pool_size_) {
+        ML_THROW_PARAMETER_ERROR(
+            "pool_size", "must not exceed the input dimensions", "PoolingLayer");
+    }
+
+    if (input.cols() != channels_ * input_height_ * input_width_) {
         ML_THROW_DIMENSION_MISMATCH("forward input",
             batch_size, channels_ * input_height_ * input_width_,
-            batch_size, input_size_, "PoolingLayer");
+            batch_size, input.cols(), "PoolingLayer");
     }
     
     cache_->set_input(input);
@@ -167,16 +177,18 @@ Eigen::MatrixXd PoolingLayer::backward(const Eigen::MatrixXd& gradient) {
     }
     
     if (!cache_->get_training()) {
-        return Eigen::MatrixXd::Zero(cache_->get_input().rows(), cache_->get_input().cols());
+        ML_THROW_FITTING_ERROR(
+            "PoolingLayer", "backward requires the most recent forward pass to use training=true.");
     }
     
     int batch_size = gradient.rows();
     int oh = get_output_height();
     int ow = get_output_width();
     
-    if (gradient.cols() != channels_ * oh * ow) {
+    if (gradient.rows() != cache_->get_input().rows() ||
+        gradient.cols() != channels_ * oh * ow) {
         ML_THROW_DIMENSION_MISMATCH("backward gradient",
-            batch_size, channels_ * oh * ow,
+            cache_->get_input().rows(), channels_ * oh * ow,
             batch_size, gradient.cols(), "PoolingLayer");
     }
     

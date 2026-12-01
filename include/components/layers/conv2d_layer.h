@@ -6,6 +6,7 @@
 #include <Eigen/Dense>
 #include <random>
 #include <string>
+#include <utility>
 
 namespace layers {
 
@@ -66,6 +67,7 @@ namespace layers {
         Eigen::MatrixXd col2im_from_cols(const Eigen::MatrixXd& dCol, int batch_idx) const;
         
         void compute_output_dimensions();
+        std::pair<int, int> get_padding_offsets() const;
         
         std::shared_ptr<ConvCache> get_specific_cache() const {
             return std::dynamic_pointer_cast<ConvCache>(cache_);

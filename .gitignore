@@ -52,6 +52,7 @@ file_list.txt
 file_test_list.txt
 public_bindings.json
 compila.log
+/RIPRESA.md
 
 # C/C++ local artifacts
 *.o

@@ -136,19 +136,23 @@ namespace {
             case OptimizerType::SGD:
                 break;
             case OptimizerType::MOMENTUM:
-                if (!std::isfinite(reader.read<double>())) {
+            {
+                const double momentum = reader.read<double>();
+                if (!std::isfinite(momentum) || momentum < 0.0 || momentum >= 1.0) {
                     ML_THROW_DESERIALIZATION_ERROR("Invalid momentum", "NeuralNetwork");
                 }
                 reader.boolean();
                 reader.matrix(rows, cols, initialized);
                 reader.vector(bias_size, initialized);
                 break;
+            }
             case OptimizerType::ADAM:
             {
                 const double beta1 = reader.read<double>();
                 const double beta2 = reader.read<double>();
                 const double epsilon = reader.read<double>();
-                if (!(beta1 > 0 && beta1 < 1 && beta2 > 0 && beta2 < 1 &&
+                if (!(std::isfinite(beta1) && beta1 > 0 && beta1 < 1 &&
+                      std::isfinite(beta2) && beta2 > 0 && beta2 < 1 &&
                       std::isfinite(epsilon) && epsilon > 0)) {
                     ML_THROW_DESERIALIZATION_ERROR("Invalid Adam settings", "NeuralNetwork");
                 }
@@ -163,8 +167,9 @@ namespace {
                 const double rho = reader.read<double>();
                 const double epsilon = reader.read<double>();
                 const double momentum = reader.read<double>();
-                if (!(rho > 0 && rho < 1 && std::isfinite(epsilon) && epsilon > 0 &&
-                      momentum >= 0 && momentum < 1)) {
+                if (!(std::isfinite(rho) && rho > 0 && rho < 1 &&
+                      std::isfinite(epsilon) && epsilon > 0 &&
+                      std::isfinite(momentum) && momentum >= 0 && momentum < 1)) {
                     ML_THROW_DESERIALIZATION_ERROR("Invalid RMSprop settings", "NeuralNetwork");
                 }
                 reader.matrix(rows, cols, initialized);
@@ -269,7 +274,7 @@ namespace {
     : batch_size_(32),
       epochs_(100),
       validation_split_(0.0),
-      loss_function_name_(layer_sizes.back() <= 2 ? "binary_crossentropy" : "categorical_crossentropy"),
+      loss_function_name_(layer_sizes.back() == 1 ? "binary_crossentropy" : "categorical_crossentropy"),
       learning_rate_(learning_rate),
       verbose_(false),
       n_features_(layer_sizes.front()),
@@ -927,8 +932,7 @@ namespace {
             optimizer->update_weights(weights, gradient);
             layer->set_weights(weights);
 
-            // BatchNorm packs beta into its weights matrix and updates it above.
-            if (layer->get_use_bias() && layer->get_layer_type() != layers::LayerType::BATCH_NORM) {
+            if (layer->get_use_bias()) {
                 Eigen::VectorXd bias = layer->get_biases();
                 optimizer->update_bias(bias, layer->get_bias_gradient());
                 layer->set_biases(bias);
@@ -1290,10 +1294,13 @@ namespace {
             if (type != RegularizerType::NONE) {
                 double strength = 0.0;
                 read_checked(in, strength);
+                if (!std::isfinite(strength) || strength < 0.0) {
+                    ML_THROW_DESERIALIZATION_ERROR("Invalid regularizer strength", "NeuralNetwork");
+                }
                 if (type == RegularizerType::ELASTIC_NET) {
                     double ratio = 0.0;
                     read_checked(in, ratio);
-                    if (ratio < 0.0 || ratio > 1.0) {
+                    if (!std::isfinite(ratio) || ratio < 0.0 || ratio > 1.0) {
                         ML_THROW_DESERIALIZATION_ERROR("Invalid Elastic Net ratio", "NeuralNetwork");
                     }
                     regularizer = RegularizerFactory::create(type, strength, {{"l1_ratio", ratio}});

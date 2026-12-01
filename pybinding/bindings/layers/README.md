@@ -118,6 +118,11 @@ Constructors:
 BatchNormLayer(epsilon: float = 1e-5, momentum: float = 0.9)
 BatchNormLayer()  # Default constructor
 
+`get_weights()` / `set_weights()` access `gamma` as a `(features, 1)` matrix;
+`get_biases()` / `set_biases()` access `beta` as a feature-sized vector.
+For standalone use, call `set_input_shape(features)` and `initialize_weights()`
+before the first forward pass.
+
 7. SimpleRNNLayer
 
 Basic Recurrent Neural Network layer.
@@ -151,6 +156,11 @@ GRULayer(units: int, input_size: int,
          recurrent_activation: str = "sigmoid",
          use_bias: bool = True)
 GRULayer()  # Default constructor
+
+`activation` and `recurrent_activation` support `"tanh"`, `"sigmoid"`,
+`"relu"` and `"linear"`. Previously these settings were ignored; serialized
+GRUs with non-default settings now use the saved activations. Unknown names
+are rejected.
 
 LayerFactory
 
@@ -303,9 +313,15 @@ layer.set_biases(np.zeros(64))
 ```
 ## Important Notes
 
-    Input Shape: Before using a layer, set_input_shape() must be called to initialize dimensions.
+    Dense backward: Non-finite gradients or cached values raise an exception instead of being silently replaced. Finite activation gradients are still clipped to [-50, 50].
+
+    Dense sigmoid and tanh: Pre-activations are clipped to [-50, 50]. Recurrent sigmoid and tanh use [-10, 10]. The derivative is zero outside the interval; at the endpoints the interior derivative is used.
+
+    Input Shape: Some layers, such as DenseLayer and BatchNormLayer, require set_input_shape() before use.
 
     Training Mode: The training=True parameter is important for layers like Dropout and BatchNorm that behave differently during training and inference.
+
+    Recurrent backward: A training forward is required; a missing or inference-only cache raises an exception.
 
     Serialization: Network save/load is exposed in Python; layer serialization methods are not exposed by these bindings.
 

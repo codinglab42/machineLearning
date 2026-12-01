@@ -77,6 +77,13 @@ TEST_F(BinaryCrossEntropyLossTest, Gradient) {
     }
 }
 
+TEST_F(BinaryCrossEntropyLossTest, ClippedProbabilityUsesBoundaryGradient) {
+    const MatrixXd target = MatrixXd::Ones(1, 1);
+    const MatrixXd prediction = MatrixXd::Constant(1, 1, 1e-10);
+    EXPECT_NEAR(loss->compute(target, prediction), -std::log(1e-7), 1e-12);
+    EXPECT_NEAR(loss->gradient(target, prediction)(0, 0), -1e7, 1e-8);
+}
+
 TEST_F(BinaryCrossEntropyLossTest, SigmoidDenseGradientMatchesFiniteDifferences) {
     constexpr double epsilon = 1e-6;
     layers::DenseLayer output_layer(1, "sigmoid", false);

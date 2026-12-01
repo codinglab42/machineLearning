@@ -65,3 +65,30 @@ TEST_F(PoolingLayerTest, BackwardShape) {
     EXPECT_EQ(dX.rows(), 2);
     EXPECT_EQ(dX.cols(), 16);
 }
+
+TEST_F(PoolingLayerTest, BackwardAfterInferenceThrows) {
+    layer->forward(input, false);
+    EXPECT_ANY_THROW(layer->backward(MatrixXd::Ones(2, 4)));
+}
+
+TEST(PoolingLayerRegressionTest, RejectsIncompatibleAndOversizedShapes) {
+    PoolingLayer layer(2, 2, PoolingLayer::MAX, 2);
+    EXPECT_ANY_THROW(layer.set_input_shape(20));
+
+    PoolingLayer oversized_window(3, 2, PoolingLayer::AVG, 1);
+    EXPECT_ANY_THROW(oversized_window.set_input_shape(4));
+}
+
+TEST(PoolingLayerRegressionTest, NonDivisibleInputUsesOnlyCompleteWindows) {
+    PoolingLayer layer(2, 2, PoolingLayer::AVG, 1);
+    layer.set_input_shape(25);
+    MatrixXd input(1, 25);
+    for (int i = 0; i < 25; ++i) {
+        input(0, i) = i + 1.0;
+    }
+
+    const MatrixXd output = layer.forward(input, true);
+    MatrixXd expected(1, 4);
+    expected << 4.0, 6.0, 14.0, 16.0;
+    EXPECT_TRUE(output.isApprox(expected, 1e-12));
+}

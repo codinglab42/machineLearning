@@ -21,6 +21,9 @@ void bind_batch_norm_layer(py::module_& m) {
         .def("set_weights", &layers::BatchNormLayer::set_weights, py::arg("weights"))
         .def("get_biases", &layers::BatchNormLayer::get_biases)
         .def("set_biases", &layers::BatchNormLayer::set_biases, py::arg("biases"))
+        .def("initialize_weights", [](layers::BatchNormLayer& layer) {
+            layer.initialize_weights();
+        })
         .def("get_type", &layers::BatchNormLayer::get_type)
         .def("get_config", &layers::BatchNormLayer::get_config)
         .def("get_input_size", &layers::BatchNormLayer::get_input_size)

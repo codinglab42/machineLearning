@@ -1,19 +1,14 @@
 #include "exceptions/exception_macros.h"
 #include "components/optimizers/adagrad_optimizer.h"
 #include "utils/serializable.h"
+#include <cmath>
 
 namespace models {
 
     AdagradOptimizer::AdagradOptimizer(double learning_rate, double epsilon, double decay)
         : Optimizer(learning_rate, decay), epsilon_(epsilon) {
-        if (learning_rate <= 0.0) {
-            ML_THROW_PARAMETER_ERROR("learning_rate", "must be > 0", "AdagradOptimizer");
-        }
-        if (epsilon <= 0.0) {
-            ML_THROW_PARAMETER_ERROR("epsilon", "must be > 0", "AdagradOptimizer");
-        }
-        if (decay < 0.0) {
-            ML_THROW_PARAMETER_ERROR("decay", "must be >= 0", "AdagradOptimizer");
+        if (!std::isfinite(epsilon_) || epsilon_ <= 0.0) {
+            ML_THROW_PARAMETER_ERROR("epsilon", "must be finite and > 0", "AdagradOptimizer");
         }
     }
 
@@ -69,8 +64,17 @@ namespace models {
     void AdagradOptimizer::deserialize(std::istream& in) {
         Optimizer::deserialize(in);
         utils::read_scalar(in, epsilon_);
+        if (!in) {
+            ML_THROW_DESERIALIZATION_ERROR("Truncated Adagrad settings", "AdagradOptimizer");
+        }
+        if (!std::isfinite(epsilon_) || epsilon_ <= 0.0) {
+            ML_THROW_DESERIALIZATION_ERROR("Invalid Adagrad epsilon", "AdagradOptimizer");
+        }
         utils::read_eigen_matrix(in, accumulated_squared_gradients_w_);
         utils::read_eigen_vector(in, accumulated_squared_gradients_b_);
+        if (!in) {
+            ML_THROW_DESERIALIZATION_ERROR("Truncated Adagrad state", "AdagradOptimizer");
+        }
     }
 
     std::unique_ptr<Optimizer> AdagradOptimizer::clone() const {

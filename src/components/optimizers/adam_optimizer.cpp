@@ -16,28 +16,14 @@ namespace models {
         beta1_(beta1),
         beta2_(beta2),
         epsilon_(epsilon) {
-        
-        // Validazione learning rate (se non già fatto da Optimizer)
-        if (learning_rate <= 0.0) {
-            ML_THROW_PARAMETER_ERROR("learning_rate", "must be > 0", "AdamOptimizer");
+        if (!std::isfinite(beta1_) || beta1_ <= 0.0 || beta1_ >= 1.0) {
+            ML_THROW_PARAMETER_ERROR("beta1", "must be finite and in (0, 1)", "AdamOptimizer");
         }
-        
-        // Validazione decay (opzionale, può essere 0)
-        if (decay < 0.0) {
-            ML_THROW_PARAMETER_ERROR("decay", "must be >= 0", "AdamOptimizer");
+        if (!std::isfinite(beta2_) || beta2_ <= 0.0 || beta2_ >= 1.0) {
+            ML_THROW_PARAMETER_ERROR("beta2", "must be finite and in (0, 1)", "AdamOptimizer");
         }
-        
-        // Validazione parametri specifici di Adam
-        if (beta1 <= 0.0 || beta1 >= 1.0) {
-            ML_THROW_PARAMETER_ERROR("beta1", "must be in (0, 1)", "AdamOptimizer");
-        }
-        
-        if (beta2 <= 0.0 || beta2 >= 1.0) {
-            ML_THROW_PARAMETER_ERROR("beta2", "must be in (0, 1)", "AdamOptimizer");
-        }
-        
-        if (epsilon <= 0.0) {
-            ML_THROW_PARAMETER_ERROR("epsilon", "must be > 0", "AdamOptimizer");
+        if (!std::isfinite(epsilon_) || epsilon_ <= 0.0) {
+            ML_THROW_PARAMETER_ERROR("epsilon", "must be finite and > 0", "AdamOptimizer");
         }
     }
     void AdamOptimizer::initialize_if_needed(int rows, int cols) {
@@ -120,16 +106,27 @@ namespace models {
 
     void AdamOptimizer::deserialize(std::istream& in) {
         Optimizer::deserialize(in);
-        
+
         utils::read_scalar(in, beta1_);
         utils::read_scalar(in, beta2_);
         utils::read_scalar(in, epsilon_);
-        
+        if (!in) {
+            ML_THROW_DESERIALIZATION_ERROR("Truncated Adam settings", "AdamOptimizer");
+        }
+        if (!std::isfinite(beta1_) || beta1_ <= 0.0 || beta1_ >= 1.0 ||
+            !std::isfinite(beta2_) || beta2_ <= 0.0 || beta2_ >= 1.0 ||
+            !std::isfinite(epsilon_) || epsilon_ <= 0.0) {
+            ML_THROW_DESERIALIZATION_ERROR("Invalid Adam settings", "AdamOptimizer");
+        }
+
         // Usa le nuove funzioni
         utils::read_eigen_matrix(in, m_w_);
         utils::read_eigen_matrix(in, v_w_);
         utils::read_eigen_vector(in, m_b_);
         utils::read_eigen_vector(in, v_b_);
+        if (!in) {
+            ML_THROW_DESERIALIZATION_ERROR("Truncated Adam state", "AdamOptimizer");
+        }
     }
 
     std::unique_ptr<Optimizer> AdamOptimizer::clone() const {

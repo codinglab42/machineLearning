@@ -143,7 +143,11 @@ Eigen::MatrixXd DenseLayer::backward(const Eigen::MatrixXd& gradient) {
             cache_->input_cache.rows(), units_,
             gradient.rows(), gradient.cols(), "DenseLayer");
     }
-    
+
+    ML_CHECK_VALID_MATRIX(gradient, "DenseLayer", "backward gradient");
+    ML_CHECK_VALID_MATRIX(cache_->input_cache, "DenseLayer", "backward cached input");
+    ML_CHECK_VALID_MATRIX(cache_->z_cache, "DenseLayer", "backward cached pre-activation");
+
     Eigen::MatrixXd dZ;
     if (activation_ == "linear") {
         dZ = gradient;
@@ -155,10 +159,10 @@ Eigen::MatrixXd DenseLayer::backward(const Eigen::MatrixXd& gradient) {
     } else {
         dZ = gradient.array() * apply_activation_derivative(cache_->z_cache).array();
     }
-    
+    ML_CHECK_VALID_MATRIX(dZ, "DenseLayer", "backward activation gradient");
+
     // Clip leggero per evitare esplosioni di gradienti in fasi iniziali instabili
     dZ = dZ.unaryExpr([](double v) {
-        if (std::isnan(v)) return 0.0;
         if (v > 50.0) return 50.0;
         if (v < -50.0) return -50.0;
         return v;
@@ -166,14 +170,18 @@ Eigen::MatrixXd DenseLayer::backward(const Eigen::MatrixXd& gradient) {
     
     // Il gradiente dei pesi deve avere la stessa dimensione di weights_ (input_cache.cols() x dZ.cols())
     weights_gradient_ = cache_->input_cache.transpose() * dZ;
+    ML_CHECK_VALID_MATRIX(weights_gradient_, "DenseLayer", "backward weights gradient");
     
     if (use_bias_) {
         // Il gradiente del bias ha dimensione (1 x units) o (units x 1)
         bias_gradient_ = dZ.colwise().sum().transpose();
+        ML_CHECK_VALID_MATRIX(bias_gradient_, "DenseLayer", "backward bias gradient");
     }
     
     // Ritorna il gradiente per il layer precedente
-    return dZ * weights_.transpose();
+    Eigen::MatrixXd input_gradient = dZ * weights_.transpose();
+    ML_CHECK_VALID_MATRIX(input_gradient, "DenseLayer", "backward input gradient");
+    return input_gradient;
 }
 
 void DenseLayer::set_weights(const Eigen::MatrixXd& weights) {
@@ -236,10 +244,12 @@ Eigen::MatrixXd DenseLayer::apply_activation_derivative(const Eigen::MatrixXd& z
         return (z.array() > 0.0).cast<double>().matrix();
     } else if (activation_ == "sigmoid") {
         Eigen::MatrixXd sig = (1.0 / (1.0 + (-z_clipped).array().exp())).matrix();
-        return (sig.array() * (1.0 - sig.array())).matrix();
+        return (sig.array() * (1.0 - sig.array()) *
+                ((z.array() >= -50.0) && (z.array() <= 50.0)).cast<double>()).matrix();
     } else if (activation_ == "tanh") {
         Eigen::MatrixXd tanh_z = z_clipped.array().tanh().matrix();
-        return (1.0 - tanh_z.array().square()).matrix();
+        return ((1.0 - tanh_z.array().square()) *
+                ((z.array() >= -50.0) && (z.array() <= 50.0)).cast<double>()).matrix();
     } else if (activation_ == "linear") {
         return Eigen::MatrixXd::Ones(z.rows(), z.cols());
     }

@@ -116,3 +116,22 @@ TEST_F(PoolingIntegrationTest, AveragePoolingGradDistribution) {
         EXPECT_NEAR(bottom_gradient(0, i), 1.0, 1e-5);
     }
 }
+
+TEST(PoolingRegressionTest, AveragePoolingAccumulatesOverlappingGradients) {
+    layers::PoolingLayer pool_layer(2, 1, layers::PoolingLayer::AVG, 1);
+    pool_layer.set_input_shape(9);
+
+    Eigen::MatrixXd input(1, 9);
+    input << 1.0, 2.0, 3.0,
+             4.0, 5.0, 6.0,
+             7.0, 8.0, 9.0;
+    pool_layer.forward(input, true);
+
+    const Eigen::MatrixXd input_gradient =
+        pool_layer.backward(Eigen::MatrixXd::Ones(1, 4));
+    Eigen::MatrixXd expected_gradient(1, 9);
+    expected_gradient << 0.25, 0.5, 0.25,
+                         0.5, 1.0, 0.5,
+                         0.25, 0.5, 0.25;
+    EXPECT_TRUE(input_gradient.isApprox(expected_gradient, 1e-12));
+}

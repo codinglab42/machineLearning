@@ -47,8 +47,7 @@ SimpleRNNLayer::SimpleRNNLayer(int units, int input_size,
     }
     
     int total_rows = kernel_.rows() + recurrent_.rows();
-    int total_cols = units_ + (use_bias_ ? 1 : 0);
-    weights_gradient_.resize(total_rows, total_cols);
+    weights_gradient_.resize(total_rows, units_);
     weights_gradient_.setZero();
     
     if (use_bias_) {
@@ -65,7 +64,7 @@ SimpleRNNLayer::SimpleRNNLayer(int units, int input_size,
 // ============================================================================
 
 void SimpleRNNLayer::set_input_shape(int input_size) {
-    clear_sequence_cache();
+    clear_cache();
     ML_CHECK_PARAM(input_size > 0, "input_size", "must be > 0", "SimpleRNNLayer");
     
     input_size_ = input_size;
@@ -226,7 +225,7 @@ Eigen::MatrixXd SimpleRNNLayer::backward_step(const Eigen::MatrixXd& gradient,
     auto rnn_cache = get_specific_cache();
 
     if (!rnn_cache->training) {
-        return gradient;
+        ML_THROW_FITTING_ERROR("SimpleRNNLayer", "backward requires a training forward pass.");
     }
     
     int batch_size = rnn_cache->batch_size;
@@ -399,6 +398,7 @@ void SimpleRNNLayer::deserialize(std::istream& in) {
 }
 
 void SimpleRNNLayer::deserialize_versioned(std::istream& in, uint32_t version) {
+    clear_cache();
     if (version > get_version()) {
         throw ml_exception::DeserializationException("Unsupported SimpleRNNLayer version", "SimpleRNNLayer");
     }
@@ -434,14 +434,16 @@ void SimpleRNNLayer::deserialize_versioned(std::istream& in, uint32_t version) {
     recurrent_.resize(units_, units_);
     
     int total_rows = input_size_ + units_;
-    int total_cols = units_ + (use_bias_ ? 1 : 0);
-    weights_gradient_.resize(total_rows, total_cols);
+    weights_gradient_.resize(total_rows, units_);
     weights_gradient_.setZero();
     
     if (use_bias_) {
         bias_.resize(units_);
         bias_gradient_.resize(units_);
         bias_gradient_.setZero();
+    } else {
+        bias_.resize(0);
+        bias_gradient_.resize(0);
     }
     
     hidden_state_.resize(1, units_);
