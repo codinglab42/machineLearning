@@ -31,30 +31,31 @@ namespace ml {
                 throw MLException("Cannot fit scaler on empty data");
             }
             
-            size_t n_samples = X.size();
             size_t n_features = X[0].size();
             
-            min_.resize(n_features, std::numeric_limits<double>::max());
-            max_.resize(n_features, std::numeric_limits<double>::lowest());
+            std::vector<double> min(n_features, std::numeric_limits<double>::max());
+            std::vector<double> max(n_features, std::numeric_limits<double>::lowest());
             
             for (const auto& sample : X) {
                 if (sample.size() != n_features) {
                     throw MLException("Inconsistent feature dimensions in fit data");
                 }
                 for (size_t j = 0; j < n_features; ++j) {
-                    if (sample[j] < min_[j]) min_[j] = sample[j];
-                    if (sample[j] > max_[j]) max_[j] = sample[j];
+                    if (sample[j] < min[j]) min[j] = sample[j];
+                    if (sample[j] > max[j]) max[j] = sample[j];
                 }
             }
             
             // Controlla che min != max per ogni feature
             for (size_t j = 0; j < n_features; ++j) {
-                if (std::abs(max_[j] - min_[j]) < 1e-12) {
+                if (std::abs(max[j] - min[j]) < 1e-12) {
                     // Feature costante, imposta range fisso
-                    max_[j] = min_[j] + 1.0;
+                    max[j] = min[j] + 1.0;
                 }
             }
-            
+
+            min_.swap(min);
+            max_.swap(max);
             fitted_ = true;
         }
         

@@ -103,6 +103,51 @@ def test_recurrent_layer_still_accepts_stateful_2d_input():
     np.testing.assert_array_equal(first, layer.forward(x))
 
 
+@pytest.mark.parametrize("layer_type", [ml.SimpleRNNLayer, ml.LSTMLayer, ml.GRULayer])
+def test_recurrent_resize_initializes_input_kernels(layer_type):
+    layer = layer_type(2, 2)
+    weights = np.full_like(layer.get_weights(), 0.35)
+    layer.set_weights(weights)
+    biases = np.linspace(0.1, 0.4, layer.get_biases().size)
+    layer.set_biases(biases)
+    recurrent_rows = weights.shape[0] // 2
+    layer.set_input_shape(3)
+    resized = layer.get_weights()
+    assert np.isfinite(resized).all()
+    assert np.linalg.norm(resized[:-recurrent_rows]) > 0
+    np.testing.assert_array_equal(resized[-recurrent_rows:], weights[-recurrent_rows:])
+    np.testing.assert_array_equal(layer.get_biases(), biases)
+    assert np.isfinite(layer.forward(np.ones((1, 3)))).all()
+
+
+@pytest.mark.parametrize("layer_type", [ml.SimpleRNNLayer, ml.LSTMLayer, ml.GRULayer])
+def test_noncontiguous_sequence_inputs_and_gradients_match_contiguous(layer_type):
+    layer = layer_type(2, 4)
+    layer.set_return_sequences(True)
+    source = np.arange(48, dtype=np.float32).reshape(2, 3, 8) / 24
+    inputs = source[:, ::-1, ::2]
+    upstream_source = np.arange(12, dtype=np.float32).reshape(2, 3, 2) / 10
+    upstream = upstream_source[:, :, ::-1]
+    source_before = source.copy()
+    upstream_before = upstream_source.copy()
+    assert not inputs.flags.c_contiguous
+    assert not upstream.flags.c_contiguous
+
+    output = layer.forward(inputs, training=True)
+    dx = layer.backward(upstream)
+    dw = layer.get_weights_gradient().copy()
+    db = layer.get_bias_gradient().copy()
+    expected_output = layer.forward(np.ascontiguousarray(inputs, dtype=np.float64), training=True)
+    expected_dx = layer.backward(np.ascontiguousarray(upstream, dtype=np.float64))
+
+    np.testing.assert_array_equal(output, expected_output)
+    np.testing.assert_array_equal(dx, expected_dx)
+    np.testing.assert_array_equal(dw, layer.get_weights_gradient())
+    np.testing.assert_array_equal(db, layer.get_bias_gradient())
+    np.testing.assert_array_equal(source, source_before)
+    np.testing.assert_array_equal(upstream_source, upstream_before)
+
+
 def test_sequence_backward_requires_training_cache_and_matching_shape():
     layer = ml.GRULayer(2, 1)
     with pytest.raises(ValueError, match="weights"):

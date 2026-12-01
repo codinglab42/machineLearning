@@ -1,4 +1,5 @@
 #include "components/layers/recurrent_layer.h"
+#include <cmath>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -45,6 +46,18 @@ void write_step(SequenceTensor& tensor, int step, const Eigen::MatrixXd& values)
 }
 
 } // namespace
+
+void RecurrentLayer::initialize_input_kernels(std::initializer_list<Eigen::MatrixXd*> kernels,
+                                              int input_size, std::mt19937& rng) {
+    std::normal_distribution<double> dist(0.0, std::sqrt(2.0 / input_size));
+    for (auto* kernel : kernels) {
+        for (Eigen::Index i = 0; i < kernel->rows(); ++i) {
+            for (Eigen::Index j = 0; j < kernel->cols(); ++j) {
+                (*kernel)(i, j) = dist(rng);
+            }
+        }
+    }
+}
 
 Eigen::MatrixXd RecurrentLayer::apply_activation(const Eigen::MatrixXd& z, const std::string& activation) const {
     Eigen::MatrixXd z_clipped = z.cwiseMax(-10.0).cwiseMin(10.0);

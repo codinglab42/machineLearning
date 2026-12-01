@@ -133,6 +133,10 @@ SimpleRNNLayer(units: int, input_size: int,
                activation: str = "tanh", use_bias: bool = True)
 SimpleRNNLayer()  # Default constructor
 
+For SimpleRNN, LSTM and GRU, changing the number of input features with
+`set_input_shape` reinitializes the input kernels while preserving recurrent
+weights and biases. It also resets the recurrent state and training cache.
+
 8. LSTMLayer
 
 Long Short-Term Memory - Advanced RNN.

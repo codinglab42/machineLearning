@@ -63,6 +63,98 @@ TEST_F(BatchNormLayerTest, ForwardInferenceMode) {
     EXPECT_EQ(output.cols(), features);
 }
 
+TEST(BatchNormReferenceTest, TrainingAndInferenceUseExpectedStatistics) {
+    BatchNormLayer layer(0.25, 0.5);
+    layer.set_input_shape(2);
+    layer.initialize_weights();
+    MatrixXd gamma(2, 1);
+    gamma << 2.0, -1.0;
+    VectorXd beta(2);
+    beta << 1.0, 0.5;
+    layer.set_weights(gamma);
+    layer.set_biases(beta);
+
+    MatrixXd input(3, 2);
+    input << 1.0, 2.0, 3.0, 6.0, 5.0, 4.0;
+    const MatrixXd output = layer.forward(input, true);
+    const double inv_batch_std = 1.0 / std::sqrt(4.25);
+    MatrixXd expected(3, 2);
+    expected << 1.0 - 4.0 * inv_batch_std, 0.5 + 2.0 * inv_batch_std,
+                1.0, 0.5 - 2.0 * inv_batch_std,
+                1.0 + 4.0 * inv_batch_std, 0.5;
+    EXPECT_TRUE(output.isApprox(expected, 1e-12));
+
+    const MatrixXd inference = layer.forward(input, false);
+    const double inv_running_std = 1.0 / std::sqrt(2.75);
+    MatrixXd expected_inference(3, 2);
+    expected_inference << 1.0 - inv_running_std, 0.5,
+                          1.0 + 3.0 * inv_running_std, 0.5 - 4.0 * inv_running_std,
+                          1.0 + 7.0 * inv_running_std, 0.5 - 2.0 * inv_running_std;
+    EXPECT_TRUE(inference.isApprox(expected_inference, 1e-12));
+    EXPECT_TRUE(layer.forward(input, false).isApprox(expected_inference, 1e-12));
+}
+
+TEST(BatchNormReferenceTest, BackwardMatchesFiniteDifferencesInTrainingAndInference) {
+    MatrixXd input(3, 2);
+    input << 1.0, -0.5, 2.5, 1.0, -0.5, 2.0;
+    MatrixXd upstream(3, 2);
+    upstream << 0.4, -0.7, -0.2, 0.3, 0.8, 0.5;
+    MatrixXd gamma(2, 1);
+    gamma << 1.3, -0.8;
+    VectorXd beta(2);
+    beta << 0.2, -0.1;
+    constexpr double epsilon = 1e-6;
+
+    for (bool training : {true, false}) {
+        SCOPED_TRACE(training);
+        BatchNormLayer layer(0.01, 0.5);
+        layer.set_input_shape(2);
+        layer.initialize_weights();
+        layer.set_weights(gamma);
+        layer.set_biases(beta);
+        if (!training) layer.forward(input, true);
+        layer.forward(input, training);
+        const MatrixXd input_gradient = layer.backward(upstream);
+        const MatrixXd weight_gradient = layer.get_weights_gradient();
+        const VectorXd bias_gradient = layer.get_bias_gradient();
+        auto objective = [&](const MatrixXd& values) {
+            return (layer.forward(values, training).array() * upstream.array()).sum();
+        };
+
+        for (Eigen::Index row = 0; row < input.rows(); ++row) {
+            for (Eigen::Index col = 0; col < input.cols(); ++col) {
+                MatrixXd changed = input;
+                changed(row, col) += epsilon;
+                const double plus = objective(changed);
+                changed(row, col) -= 2 * epsilon;
+                const double minus = objective(changed);
+                EXPECT_NEAR(input_gradient(row, col), (plus - minus) / (2 * epsilon), 1e-7);
+            }
+        }
+        for (Eigen::Index i = 0; i < gamma.rows(); ++i) {
+            MatrixXd changed_gamma = gamma;
+            changed_gamma(i, 0) += epsilon;
+            layer.set_weights(changed_gamma);
+            const double plus = objective(input);
+            changed_gamma(i, 0) -= 2 * epsilon;
+            layer.set_weights(changed_gamma);
+            const double minus = objective(input);
+            EXPECT_NEAR(weight_gradient(i, 0), (plus - minus) / (2 * epsilon), 1e-7);
+            layer.set_weights(gamma);
+
+            VectorXd changed_beta = beta;
+            changed_beta(i) += epsilon;
+            layer.set_biases(changed_beta);
+            const double plus_bias = objective(input);
+            changed_beta(i) -= 2 * epsilon;
+            layer.set_biases(changed_beta);
+            const double minus_bias = objective(input);
+            EXPECT_NEAR(bias_gradient(i), (plus_bias - minus_bias) / (2 * epsilon), 1e-7);
+            layer.set_biases(beta);
+        }
+    }
+}
+
 TEST_F(BatchNormLayerTest, BackwardShape) {
     layer->forward(input, true);
     MatrixXd gradient(batch_size, features);

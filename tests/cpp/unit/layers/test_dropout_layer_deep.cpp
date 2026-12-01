@@ -42,13 +42,25 @@ TEST_F(DropoutLayerTest, TrainingModeChangesOutput) {
 }
 
 TEST_F(DropoutLayerTest, BackwardPassesMaskedGradient) {
+    std::mt19937 rng(42);
+    layer->initialize_weights(rng);
     MatrixXd output = layer->forward(input, true);
-    MatrixXd gradient = MatrixXd::Ones(4, 10);
+    MatrixXd gradient(4, 10);
+    for (int i = 0; i < gradient.rows(); ++i) {
+        for (int j = 0; j < gradient.cols(); ++j) {
+            gradient(i, j) = 1.0 + i * gradient.cols() + j;
+        }
+    }
     
     MatrixXd dX = layer->backward(gradient);
-    
-    EXPECT_EQ(dX.rows(), 4);
-    EXPECT_EQ(dX.cols(), 10);
+    EXPECT_GT((output.array() == 0.0).count(), 0);
+    EXPECT_GT((output.array() == 2.0).count(), 0);
+    for (int i = 0; i < output.rows(); ++i) {
+        for (int j = 0; j < output.cols(); ++j) {
+            EXPECT_TRUE(output(i, j) == 0.0 || output(i, j) == 2.0);
+            EXPECT_DOUBLE_EQ(dX(i, j), gradient(i, j) * output(i, j));
+        }
+    }
 }
 
 TEST_F(DropoutLayerTest, InferenceBackwardNoChange) {

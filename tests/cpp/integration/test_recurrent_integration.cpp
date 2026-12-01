@@ -126,6 +126,36 @@ TEST(RecurrentIntegrationTest, StandaloneConstructorsInitializeGradients) {
     }
 }
 
+TEST(RecurrentIntegrationTest, ChangingInputShapeInitializesKernelsAndPreservesOtherParameters) {
+    for (auto& layer : make_recurrent_layers()) {
+        SCOPED_TRACE(layer->get_type());
+        Eigen::MatrixXd initial_weights = layer->get_weights();
+        initial_weights.setConstant(0.35);
+        layer->set_weights(initial_weights);
+        Eigen::VectorXd biases = Eigen::VectorXd::LinSpaced(layer->get_biases().size(), 0.1, 0.4);
+        layer->set_biases(biases);
+        const Eigen::Index recurrent_rows = initial_weights.rows() / 2;
+        const Eigen::MatrixXd recurrent_weights = initial_weights.bottomRows(recurrent_rows);
+
+        layer->forward(Eigen::MatrixXd::Ones(1, 2), true);
+        for (int input_size : {3, 1}) {
+            layer->set_input_shape(input_size);
+            const Eigen::MatrixXd weights = layer->get_weights();
+            EXPECT_EQ(weights.rows(), recurrent_rows + recurrent_rows / 2 * input_size);
+            EXPECT_TRUE(weights.allFinite());
+            EXPECT_GT(weights.topRows(weights.rows() - recurrent_rows).norm(), 0.0);
+            EXPECT_TRUE(weights.bottomRows(recurrent_rows).isApprox(recurrent_weights));
+            EXPECT_TRUE(layer->get_biases().isApprox(biases));
+            EXPECT_THROW(layer->backward(Eigen::MatrixXd::Ones(1, 2)), ml_exception::NotFittedException);
+            const Eigen::MatrixXd output = layer->forward(Eigen::MatrixXd::Ones(1, input_size), true);
+            EXPECT_TRUE(output.allFinite());
+            const Eigen::MatrixXd dx = layer->backward(Eigen::MatrixXd::Ones(1, 2));
+            EXPECT_EQ(dx.cols(), input_size);
+            EXPECT_TRUE(dx.allFinite());
+        }
+    }
+}
+
 TEST(RecurrentIntegrationTest, BackwardRequiresTrainingCache) {
     for (auto& layer : make_recurrent_layers()) {
         SCOPED_TRACE(layer->get_type());
@@ -219,6 +249,27 @@ TEST(RecurrentIntegrationTest, GruUsesConfiguredActivations) {
     std::istringstream bad_stream(bad_payload);
     EXPECT_THROW(restored.deserialize_versioned(bad_stream, layer.get_version()),
                  ml_exception::DeserializationException);
+}
+
+TEST(RecurrentIntegrationTest, GruUsesResetBeforeRecurrentMatrixAndUpdateWeightsCandidate) {
+    layers::GRULayer layer(2, 2, "linear", "linear");
+    Eigen::MatrixXd weights = Eigen::MatrixXd::Zero(12, 2);
+    weights.block(4, 0, 2, 2).setIdentity();
+    weights.block(10, 0, 2, 2) << 1.0, 2.0, 3.0, 4.0;
+    layer.set_weights(weights);
+    Eigen::VectorXd biases(6);
+    biases << 0.2, 0.8, 0.25, 0.75, 0.0, 0.0;
+    layer.set_biases(biases);
+
+    Eigen::MatrixXd first_input(1, 2);
+    first_input << 4.0, 4.0;
+    Eigen::MatrixXd expected_first(1, 2);
+    expected_first << 1.0, 3.0;
+    EXPECT_TRUE(layer.forward(first_input, false).isApprox(expected_first, 1e-12));
+
+    Eigen::MatrixXd expected_second(1, 2);
+    expected_second << 2.6, 8.25;
+    EXPECT_TRUE(layer.forward(Eigen::MatrixXd::Zero(1, 2), false).isApprox(expected_second, 1e-12));
 }
 
 TEST(RecurrentIntegrationTest, ResetAndBatchSizeChangeClearPreviousState) {

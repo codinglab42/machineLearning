@@ -75,6 +75,7 @@ void GRULayer::set_input_shape(int input_size) {
     clear_cache();
     ML_CHECK_PARAM(input_size > 0, "input_size", "must be > 0", "GRULayer");
     
+    const bool input_size_changed = input_size_ != input_size;
     input_size_ = input_size;
     output_size_ = units_;
     
@@ -82,6 +83,11 @@ void GRULayer::set_input_shape(int input_size) {
     kernel_r.resize(input_size_, units_);
     kernel_z.resize(input_size_, units_);
     kernel_h.resize(input_size_, units_);
+    if (input_size_changed) {
+        std::random_device rd;
+        std::mt19937 gen(rd());
+        initialize_input_kernels({&kernel_r, &kernel_z, &kernel_h}, input_size_, gen);
+    }
     
     // Ridimensiona recurrent weights
     recurrent_r.resize(units_, units_);
@@ -93,9 +99,11 @@ void GRULayer::set_input_shape(int input_size) {
         bias_r.resize(units_);
         bias_z.resize(units_);
         bias_h.resize(units_);
-        bias_r.setZero();
-        bias_z.setZero();
-        bias_h.setZero();
+        if (!input_size_changed) {
+            bias_r.setZero();
+            bias_z.setZero();
+            bias_h.setZero();
+        }
     }
     
     // ALLOCAZIONE GRADIENTI ISOLATA (Pesi e Bias separati)
@@ -129,18 +137,7 @@ void GRULayer::initialize_weights(std::mt19937& gen) {
     ML_CHECK_PARAM(input_size_ > 0, "input_size", "must be > 0", "GRULayer");
     ML_CHECK_PARAM(units_ > 0, "units", "must be > 0", "GRULayer");
     
-    double scale = std::sqrt(2.0 / input_size_);
-    std::normal_distribution<double> dist(0.0, scale);
-    
-    auto init = [&](Eigen::MatrixXd& mat) {
-        for (int i = 0; i < mat.rows(); ++i)
-            for (int j = 0; j < mat.cols(); ++j)
-                mat(i, j) = dist(gen);
-    };
-    
-    init(kernel_r);
-    init(kernel_z);
-    init(kernel_h);
+    initialize_input_kernels({&kernel_r, &kernel_z, &kernel_h}, input_size_, gen);
     
     double rec_scale = std::sqrt(1.0 / units_);
     std::normal_distribution<double> rec_dist(0.0, rec_scale);

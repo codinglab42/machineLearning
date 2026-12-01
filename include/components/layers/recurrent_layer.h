@@ -3,6 +3,7 @@
 
 #include "layer.h"
 #include <Eigen/Dense>
+#include <initializer_list>
 #include <memory>
 #include <vector>
 
@@ -63,6 +64,8 @@ namespace layers {
         SequenceTensor backward_sequence(const SequenceTensor& gradient);
 
     protected:
+        static void initialize_input_kernels(std::initializer_list<Eigen::MatrixXd*> kernels,
+                                             int input_size, std::mt19937& rng);
         Eigen::MatrixXd apply_activation(const Eigen::MatrixXd& z, const std::string& activation) const;
         Eigen::MatrixXd apply_activation_derivative(const Eigen::MatrixXd& z, const std::string& activation) const;
         void clear_sequence_cache() {

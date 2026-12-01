@@ -29,8 +29,8 @@ namespace ml {
             size_t n_samples = X.size();
             size_t n_features = X[0].size();
             
-            mean_.resize(n_features, 0.0);
-            std_.resize(n_features, 0.0);
+            std::vector<double> mean(n_features, 0.0);
+            std::vector<double> std(n_features, 0.0);
             
             // Calcola la media per ogni feature
             for (const auto& sample : X) {
@@ -38,26 +38,28 @@ namespace ml {
                     throw MLException("Inconsistent feature dimensions in fit data");
                 }
                 for (size_t j = 0; j < n_features; ++j) {
-                    mean_[j] += sample[j];
+                    mean[j] += sample[j];
                 }
             }
             
             for (size_t j = 0; j < n_features; ++j) {
-                mean_[j] /= n_samples;
+                mean[j] /= n_samples;
             }
             
             // Calcola la deviazione standard
             for (const auto& sample : X) {
                 for (size_t j = 0; j < n_features; ++j) {
-                    double diff = sample[j] - mean_[j];
-                    std_[j] += diff * diff;
+                    double diff = sample[j] - mean[j];
+                    std[j] += diff * diff;
                 }
             }
             
             for (size_t j = 0; j < n_features; ++j) {
-                std_[j] = std::sqrt(std_[j] / n_samples + epsilon_);
+                std[j] = std::sqrt(std[j] / n_samples + epsilon_);
             }
-            
+
+            mean_.swap(mean);
+            std_.swap(std);
             fitted_ = true;
         }
         

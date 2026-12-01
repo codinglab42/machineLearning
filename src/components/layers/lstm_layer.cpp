@@ -76,6 +76,7 @@ void LSTMLayer::set_input_shape(int input_size) {
     clear_cache();
     ML_CHECK_PARAM(input_size > 0, "input_size", "must be > 0", "LSTMLayer");
     
+    const bool input_size_changed = input_size_ != input_size;
     input_size_ = input_size;
     output_size_ = units_;
     
@@ -84,6 +85,11 @@ void LSTMLayer::set_input_shape(int input_size) {
     kernel_f_.resize(input_size_, units_);
     kernel_c_.resize(input_size_, units_);
     kernel_o_.resize(input_size_, units_);
+    if (input_size_changed) {
+        std::random_device rd;
+        std::mt19937 gen(rd());
+        initialize_input_kernels({&kernel_i_, &kernel_f_, &kernel_c_, &kernel_o_}, input_size_, gen);
+    }
     
     // Ridimensiona recurrent weights
     recurrent_i_.resize(units_, units_);
@@ -132,19 +138,7 @@ void LSTMLayer::initialize_weights(std::mt19937& gen) {
     ML_CHECK_PARAM(input_size_ > 0, "input_size", "must be > 0", "LSTMLayer");
     ML_CHECK_PARAM(units_ > 0, "units", "must be > 0", "LSTMLayer");
     
-    double scale = std::sqrt(2.0 / input_size_);
-    std::normal_distribution<double> dist(0.0, scale);
-    
-    auto init = [&](Eigen::MatrixXd& mat) {
-        for (int i = 0; i < mat.rows(); ++i)
-            for (int j = 0; j < mat.cols(); ++j)
-                mat(i, j) = dist(gen);
-    };
-    
-    init(kernel_i_);
-    init(kernel_f_);
-    init(kernel_c_);
-    init(kernel_o_);
+    initialize_input_kernels({&kernel_i_, &kernel_f_, &kernel_c_, &kernel_o_}, input_size_, gen);
     
     double rec_scale = std::sqrt(1.0 / units_);
     std::normal_distribution<double> rec_dist(0.0, rec_scale);

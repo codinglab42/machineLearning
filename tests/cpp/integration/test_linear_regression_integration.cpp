@@ -69,6 +69,29 @@ TEST_F(LinearRegressionIntegrationTest, CompareSolvers) {
     EXPECT_GT(svd_score, 0.9);
 }
 
+TEST(LinearRegressionReferenceTest, SolversRecoverKnownParameters) {
+    Eigen::MatrixXd input(4, 2);
+    input << -1.0, -1.0,
+             -1.0,  1.0,
+              1.0, -1.0,
+              1.0,  1.0;
+    Eigen::VectorXd target(4);
+    target << 2.0, -4.0, 6.0, 0.0;
+
+    for (const auto solver : {LinearRegression::GRADIENT_DESCENT,
+                              LinearRegression::NORMAL_EQUATION,
+                              LinearRegression::SVD}) {
+        SCOPED_TRACE(solver);
+        LinearRegression model(1.0, 1, 0.0, solver);
+        model.fit(input, target);
+        EXPECT_NEAR(model.intercept(), 1.0, 1e-12);
+        ASSERT_EQ(model.coefficients().size(), 2);
+        EXPECT_NEAR(model.coefficients()(0), 2.0, 1e-12);
+        EXPECT_NEAR(model.coefficients()(1), -3.0, 1e-12);
+        EXPECT_TRUE(model.predict(input).isApprox(target, 1e-12));
+    }
+}
+
 TEST_F(LinearRegressionIntegrationTest, PredictSingle) {
     LinearRegression model(0.01, 1000, 0.0, LinearRegression::GRADIENT_DESCENT);
     model.fit(X, y);

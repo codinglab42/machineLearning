@@ -67,14 +67,20 @@ void SimpleRNNLayer::set_input_shape(int input_size) {
     clear_cache();
     ML_CHECK_PARAM(input_size > 0, "input_size", "must be > 0", "SimpleRNNLayer");
     
+    const bool input_size_changed = input_size_ != input_size;
     input_size_ = input_size;
     
     kernel_.resize(input_size_, units_);
     recurrent_.resize(units_, units_);
+    if (input_size_changed) {
+        std::random_device rd;
+        std::mt19937 gen(rd());
+        initialize_input_kernels({&kernel_}, input_size_, gen);
+    }
     
     if (use_bias_) {
         bias_.resize(units_);
-        bias_.setZero();
+        if (!input_size_changed) bias_.setZero();
     }
     
     // ALLOCAZIONE GRADIENTI PURA (Pesi e Bias separati)
@@ -107,14 +113,7 @@ void SimpleRNNLayer::initialize_weights(std::mt19937& gen) {
     ML_CHECK_PARAM(input_size_ > 0, "input_size", "must be > 0", "SimpleRNNLayer");
     ML_CHECK_PARAM(units_ > 0, "units", "must be > 0", "SimpleRNNLayer");
     
-    double scale = std::sqrt(2.0 / input_size_);
-    std::normal_distribution<double> dist(0.0, scale);
-    
-    for (int i = 0; i < kernel_.rows(); ++i) {
-        for (int j = 0; j < kernel_.cols(); ++j) {
-            kernel_(i, j) = dist(gen);
-        }
-    }
+    initialize_input_kernels({&kernel_}, input_size_, gen);
     
     double recurrent_scale = std::sqrt(1.0 / units_);
     std::normal_distribution<double> recurrent_dist(0.0, recurrent_scale);

@@ -221,6 +221,9 @@ SimpleRNN, LSTM and GRU accept batch-first sequences of shape
 the start of each sequence call, and train using backpropagation through time.
 Single-step matrix forwards retain state between calls of the same batch size;
 backward requires a preceding training forward.
+When `set_input_shape` changes the number of input features on a recurrent
+layer, its input kernels are reinitialized; recurrent weights and biases are
+preserved, and the recurrent state and training cache are reset.
 With `return_sequences=False`, the output is `(batch_size, units)`; with
 `True`, it is `(batch_size, time_steps, units)`. Sequence outputs can feed
 another recurrent layer or be the network output. Non-recurrent layers such as

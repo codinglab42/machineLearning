@@ -17,6 +17,10 @@ bindings/utils/
 
 ## Scaler Classes
 
+For both scalers, each successful `fit` or `fit_transform` replaces the
+previously fitted statistics. If fitting fails, the previous fitted state is
+preserved.
+
 ### 1. StandardScaler
 
 Standardizes features by removing mean and scaling to unit variance.
