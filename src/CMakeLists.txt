@@ -11,6 +11,7 @@ set(ML_LIBRARY_SOURCES
     models/estimator.cpp
     models/linear_regression.cpp
     models/logistic_regression.cpp
+    models/decision_tree_classifier.cpp
     models/neural_network.cpp
     
     # Layers

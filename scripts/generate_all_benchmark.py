@@ -1,6 +1,7 @@
 import argparse
 import csv
 import hashlib
+import io
 import json
 import math
 import os
@@ -29,7 +30,7 @@ def run_executable(exec_path):
     return res.stdout
 
 # ==========================================
-# PARSERS PER I TRE BENCHMARK
+# PARSERS PER I BENCHMARK
 # ==========================================
 
 def parse_linear_output(stdout):
@@ -144,6 +145,58 @@ def parse_neural_output(stdout):
                 data['regularizers'].append({'regularizer': p[0], 'time_ms': float(p[1]), 'accuracy': float(p[2]), 'loss': float(p[3]), 'baseline': float(p[4])})
 
     return data
+
+def parse_decision_tree_output(stdout):
+    data = {'sample_scaling': [], 'feature_scaling': [], 'max_depth': []}
+    sections = (
+        ('Scaling con numero di campioni', 'sample_scaling', 'samples'),
+        ('Scaling con numero di feature', 'feature_scaling', 'features'),
+        ('Impatto della profondita massima', 'max_depth', 'max_depth'),
+    )
+    for title, section, key in sections:
+        match = re.search(
+            rf"DECISION TREE - {title}\n-+\n[^\n]+\n(.*?)(?:\n\n|\Z)",
+            stdout, re.DOTALL)
+        if not match:
+            raise ValueError(f"Missing decision-tree section: {title}")
+        for line in match.group(1).splitlines():
+            parts = line.split()
+            if len(parts) != 4:
+                raise ValueError(f"Invalid decision-tree benchmark row: {line}")
+            data[section].append({
+                key: int(parts[0]), 'time_ms': float(parts[1]),
+                'accuracy': float(parts[2]), 'baseline': float(parts[3]),
+            })
+    return data
+
+def parse_classifier_comparison_output(stdout):
+    reader = csv.DictReader(io.StringIO(stdout))
+    expected_fields = ['model', 'samples', 'train_samples', 'test_samples',
+                       'features', 'time_ms', 'accuracy', 'baseline',
+                       'configuration']
+    if reader.fieldnames != expected_fields:
+        raise ValueError('Invalid classifier comparison CSV header')
+    rows = []
+    for row in reader:
+        rows.append({
+            'model': row['model'],
+            'samples': int(row['samples']),
+            'train_samples': int(row['train_samples']),
+            'test_samples': int(row['test_samples']),
+            'features': int(row['features']),
+            'time_ms': float(row['time_ms']),
+            'accuracy': float(row['accuracy']),
+            'baseline': float(row['baseline']),
+            'configuration': row['configuration'],
+        })
+    if [row['model'] for row in rows] != ['DecisionTree', 'Dense']:
+        raise ValueError('Classifier comparison must contain the tree and Dense model')
+    shared_fields = ('samples', 'train_samples', 'test_samples', 'features', 'baseline')
+    if any(rows[0][field] != rows[1][field] for field in shared_fields):
+        raise ValueError('Classifier comparison models must use the same dataset and split')
+    if any(not row['configuration'] for row in rows):
+        raise ValueError('Classifier comparison configuration is missing')
+    return {'shared_dataset': rows}
 
 # ==========================================
 # PLOTTING FUNCTIONS
@@ -306,12 +359,18 @@ EXPECTED = {
     'linear': {'sample_scaling': 5, 'feature_scaling': 5, 'solvers': 3, 'regularization': 5},
     'logistic': {'sample_scaling': 5, 'feature_scaling': 5, 'regularization': 5},
     'neural': {'sample_scaling': 5, 'feature_scaling': 5, 'neuron_scaling': 5, 'optimizers': 5, 'regularizers': 4},
+    'decision_tree': {'sample_scaling': 4, 'feature_scaling': 4, 'max_depth': 4},
+    'classifier_comparison': {'shared_dataset': 2},
     'sequences': {'recurrent': 3, 'checkpoint': 2},
 }
 PARSERS = {'linear': parse_linear_output, 'logistic': parse_logistic_output,
-           'neural': parse_neural_output, 'sequences': parse_sequence_output}
+           'neural': parse_neural_output,
+           'decision_tree': parse_decision_tree_output,
+           'classifier_comparison': parse_classifier_comparison_output,
+           'sequences': parse_sequence_output}
 CASE_KEYS = ('samples', 'features', 'solver', 'lambda', 'arch', 'optimizer',
-             'regularizer', 'type', 'operation')
+             'regularizer', 'max_depth', 'type', 'operation', 'model',
+             'train_samples', 'test_samples', 'configuration')
 
 
 def validate_result(name, data):
@@ -327,6 +386,28 @@ def validate_result(name, data):
                 raise ValueError(f"{name}/{section}: invalid accuracy: {row}")
             if 'baseline' in row and not 0.5 <= row['baseline'] <= 0.8:
                 raise ValueError(f"{name}/{section}: unbalanced test labels: {row}")
+
+def validate_inference_output(stdout):
+    reader = csv.DictReader(io.StringIO(stdout))
+    expected_fields = ['model', 'batch_size', 'calls', 'run', 'us_per_item',
+                       'items_per_second', 'checksum']
+    if reader.fieldnames != expected_fields:
+        raise ValueError('Invalid inference benchmark CSV header')
+    expected_models = {'Ridge', 'Logistic', 'DecisionTree', 'MLP',
+                       'SimpleRNN', 'LSTM', 'GRU'}
+    rows = list(reader)
+    if {row['model'] for row in rows} != expected_models:
+        raise ValueError('Inference benchmark model set is incomplete')
+    if any(sum(row['model'] == model for row in rows) != 5
+           for model in expected_models):
+        raise ValueError('Inference benchmark must contain five runs per model')
+    for row in rows:
+        for field in ('us_per_item', 'items_per_second', 'checksum'):
+            value = float(row[field])
+            if not math.isfinite(value):
+                raise ValueError(f'Invalid inference measurement: {row}')
+        if float(row['us_per_item']) <= 0 or float(row['items_per_second']) <= 0:
+            raise ValueError(f'Invalid inference measurement: {row}')
 
 
 def aggregate(runs):
@@ -387,10 +468,60 @@ def plot_sequence_summary(data, out_dir):
     fig.savefig(out_dir / 'benchmark_sequences_results.png', dpi=300)
     plt.close(fig)
 
+def plot_decision_tree_summary(data, out_dir):
+    fig, axes = plt.subplots(2, 2, figsize=(12, 9))
+    fig.suptitle("Decision Tree Classifier Benchmark Results",
+                 fontsize=14, fontweight='bold')
+    for axis, section, key, title, xlabel in (
+        (axes[0, 0], 'sample_scaling', 'samples', 'Training time vs sample size', 'Samples'),
+        (axes[0, 1], 'feature_scaling', 'features', 'Training time vs feature count', 'Features'),
+        (axes[1, 0], 'max_depth', 'max_depth', 'Training time vs maximum depth', 'Maximum depth'),
+    ):
+        rows = data[section]
+        axis.plot([row[key] for row in rows],
+                  [row['time_ms'] for row in rows], marker='o')
+        axis.set(title=title, xlabel=xlabel, ylabel='Time (ms)')
+
+    rows = data['max_depth']
+    axes[1, 1].plot([row['max_depth'] for row in rows],
+                    [row['accuracy'] * 100 for row in rows],
+                    marker='o', label='Decision tree')
+    axes[1, 1].plot([row['max_depth'] for row in rows],
+                    [row['baseline'] * 100 for row in rows],
+                    linestyle='--', label='Majority baseline')
+    axes[1, 1].set(title='Test accuracy vs maximum depth',
+                   xlabel='Maximum depth', ylabel='Accuracy (%)', ylim=(0, 105))
+    axes[1, 1].legend()
+    fig.tight_layout(rect=[0, 0, 1, 0.95])
+    fig.savefig(out_dir / 'benchmark_decision_tree_results.png', dpi=300)
+    plt.close(fig)
+
+def plot_classifier_comparison(data, out_dir):
+    rows = data['shared_dataset']
+    models = [row['model'] for row in rows]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+    fig.suptitle('Decision Tree vs Dense on the same held-out split',
+                 fontsize=13, fontweight='bold')
+    axes[0].bar(models, [row['time_ms'] for row in rows], color=['#2ca02c', '#1f77b4'])
+    axes[0].set(title='Training time (fit only)', ylabel='Time (ms)')
+    axes[1].bar(models, [row['accuracy'] * 100 for row in rows],
+                color=['#2ca02c', '#1f77b4'])
+    axes[1].axhline(rows[0]['baseline'] * 100, color='black', linestyle='--',
+                    label='Majority baseline')
+    axes[1].set(title='Test accuracy', ylabel='Accuracy (%)', ylim=(0, 105))
+    axes[1].legend()
+    fig.tight_layout(rect=[0, 0, 1, 0.91])
+    fig.savefig(out_dir / 'benchmark_classifier_comparison_results.png', dpi=300)
+    plt.close(fig)
+
 
 def compare_baseline(current, baseline, max_regression):
+    if set(current) != set(baseline):
+        raise ValueError('Baseline benchmark categories differ from current results')
     regressions = []
     for model, sections in current.items():
+        if set(sections) != set(baseline[model]):
+            raise ValueError(f'Baseline sections differ: {model}')
         for section, rows in sections.items():
             old_rows = baseline[model][section]
             if len(old_rows) != len(rows):
@@ -432,6 +563,10 @@ def main():
             validate_result(name, data)
             run[name] = data
         runs.append(run)
+    inference_stdout = run_executable(
+        args.build_dir.resolve() / 'bin' / 'benchmark_inference')
+    validate_inference_output(inference_stdout)
+    (args.output_dir / 'inference.csv').write_text(inference_stdout, encoding='utf-8')
     summary = aggregate(runs)
     save_csv(args.output_dir / 'results.csv', runs, summary)
     (args.output_dir / 'results.json').write_text(json.dumps({'runs': runs, 'summary': summary}, indent=2) + '\n', encoding='utf-8')
@@ -454,13 +589,16 @@ def main():
                 'available_cpus': len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count(),
                 'repetitions': args.repetitions, 'build_dir': str(args.build_dir.resolve()),
                 'cmake': cache_values, 'compiler_version': compiler_version,
-                'executables_sha256': {name: hashlib.sha256((args.build_dir / 'bin' / f'benchmark_{name}').read_bytes()).hexdigest() for name in PARSERS},
-                'timing': 'Median/min/max of fit wall-clock durations, except in-memory checkpoint save/load.',
+                'executables_sha256': {name: hashlib.sha256((args.build_dir / 'bin' / f'benchmark_{name}').read_bytes()).hexdigest() for name in (*PARSERS, 'inference')},
+                'timing': 'Median/min/max of fit wall-clock durations, except in-memory checkpoint save/load; inference.csv reports per-item batched inference across five runs.',
                 'note': 'Model quality uses held-out synthetic data; neural loss is final training loss.'}
     (args.output_dir / 'metadata.json').write_text(json.dumps(metadata, indent=2) + '\n', encoding='utf-8')
     plot_linear_summary(summary['linear'], args.output_dir)
     plot_logistic_summary(summary['logistic'], args.output_dir)
     plot_neural_summary(summary['neural'], args.output_dir)
+    plot_decision_tree_summary(summary['decision_tree'], args.output_dir)
+    plot_classifier_comparison(summary['classifier_comparison'],
+                               args.output_dir)
     plot_sequence_summary(summary['sequences'], args.output_dir)
     if args.baseline:
         baseline = json.loads(args.baseline.read_text(encoding='utf-8'))['summary']

@@ -14,6 +14,7 @@ A modern, high-performance machine learning library written in C++ with Python b
 ### Models
 - **Linear Regression** (GD, Normal Equation, SVD)
 - **Logistic Regression** (with L2 regularization)
+- **Decision Tree Classifier** (binary and multiclass, numeric features)
 - **Neural Networks** (fully connected, CNN, RNN)
 
 ### Neural Network Layers
@@ -66,15 +67,29 @@ uses standard zero-padding and `valid` requires the kernel to fit the input.
 
 ## 📊 Performance
 
+The following are median `fit` times from three runs on synthetic data, not
+real-world performance claims. The linear and logistic measurements below are
+individual benchmarks on separate tasks and are not directly comparable with
+the paired classification results.
+
+### Individual benchmarks
+
 | Model | Dataset | Time | Accuracy/R² |
 | :--- | :--- | :--- | :--- |
-| **Linear Regression** | 100k samples, 10 features | 1,252 ms | R² 0.9988 |
-| **Logistic Regression** | 100k samples, 10 features | 8,588 ms | Accuracy 94.72% |
-| **Neural Network (Dense)** | 10k samples, 10 features, 100 epochs | 1,305 ms | Accuracy 87.5% |
+| **Linear Regression** | 100k samples, 10 features | 1,539 ms | R² 0.9988 |
+| **Logistic Regression** | 100k samples, 10 features | 13,152 ms | Accuracy 94.72% |
 
-These are median training times from three runs on synthetic data, not
-real-world performance claims. See the [benchmark summary](docs/performance_results/2026-11-25-updated/summary.md)
-for the environment, test split, baselines, and limitations.
+### Shared synthetic classification benchmark
+
+| Model | Dataset and configuration | Time | Test accuracy |
+| :--- | :--- | ---: | ---: |
+| **Decision Tree Classifier** | 10k samples, 10 features, depth 6, leaf min. 5 | 92 ms | 83.6% |
+| **Neural Network (Dense)** | Same 10k samples and split, 100 epochs | 2,312 ms | 87.5% |
+
+The tree and Dense results use the same generated data and held-out split; the
+times compare these configurations, not the models' general performance. See
+the [benchmark summary](docs/performance_results/2026-12-02-head-to-head/summary.md)
+for full results, environment, baselines, and limitations.
 
 ---
 
@@ -115,7 +130,7 @@ sudo apt-get install build-essential cmake python3-dev libeigen3-dev
 
    # Or build a wheel, then install it
    python -m pip wheel . --no-deps --wheel-dir dist
-   python -m pip install dist/ml_core-4.0.0-*.whl
+   python -m pip install dist/ml_core-4.1.0-*.whl
 ```
 
 ### Upgrading from 3.0.0
@@ -351,7 +366,7 @@ Build and run them sequentially:
 cmake -S . -B build/benchmarks -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_BENCHMARKS=ON -DBUILD_TESTS=OFF -DBUILD_PYTHON_BINDINGS=OFF \
   -DBUILD_EXAMPLES=OFF -DUSE_OPENMP=OFF
-cmake --build build/benchmarks --target benchmark_linear benchmark_logistic benchmark_neural benchmark_sequences
+cmake --build build/benchmarks --target benchmark_linear benchmark_logistic benchmark_neural benchmark_decision_tree benchmark_classifier_comparison benchmark_sequences benchmark_inference
 python scripts/generate_all_benchmark.py --build-dir build/benchmarks \
   --output-dir docs/performance_results/my-run --repetitions 3
 ```
@@ -369,9 +384,12 @@ Neural loss is the final training loss. Neural
 classification reports the test-set majority-class baseline; sequence regression
 reports test MSE and the zero-prediction baseline.
 
-The suite covers linear/logistic regression, Dense optimizers and regularizers,
-SimpleRNN/LSTM/GRU sequence training, and an in-memory GRU checkpoint with
-continuation validation. It does not measure Python bindings or disk I/O.
+The report suite covers linear/logistic regression, Decision Tree Classifier,
+a Decision Tree–Dense comparison on the same dataset and split, Dense
+optimizers and regularizers, SimpleRNN/LSTM/GRU sequence training, and an
+in-memory GRU checkpoint with continuation validation. It also writes
+`inference.csv`, with batched inference results for the tree and the other
+models. It does not measure Python bindings or disk I/O.
 For optional regression checking, provide a previous `results.json` from an
 identical workload and comparable machine with `--baseline path/to/results.json`.
 The default maximum median slowdown is 20%, configurable with
@@ -391,11 +409,12 @@ build/benchmarks/bin/benchmark_inference > inference.csv
 ```
 
 Its per-item time is the total batched prediction time divided by the number
-of items, not the latency of a one-item request. Matrix models use batches of
-1,024; recurrent models use batches of 64 eight-step windows. Results include
-the public prediction call and consumption of one output value, but not data
-generation or fitting. These synthetic training datasets are separate from
-the fit benchmark datasets and the NASA IMS application benchmark.
+of items, not the latency of a one-item request. Matrix models, including the
+Decision Tree Classifier, use batches of 1,024; recurrent models use batches of
+64 eight-step windows. Results include the public prediction call and
+consumption of one output value, but not data generation or fitting. These
+synthetic training datasets are separate from the fit benchmark datasets and
+the NASA IMS application benchmark.
 ---
 
 ## 🤝 Contributing

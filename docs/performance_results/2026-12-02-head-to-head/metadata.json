@@ -1,0 +1,50 @@
+{
+  "timestamp_utc": "2026-12-02T16:53:27.279498+00:00",
+  "git_revision": "e35a79ba3fdf21d1476b05c20f0e1bf58efa3495",
+  "git_status": [
+    " M README.md",
+    " M pybinding/CMakeLists.txt",
+    " M pybinding/bindings/ml_core.cpp",
+    " M pybinding/bindings/models/README.md",
+    " M scripts/generate_all_benchmark.py",
+    " M src/CMakeLists.txt",
+    " M tests/cpp/CMakeLists.txt",
+    " M tests/performance/CMakeLists.txt",
+    " M tests/performance/benchmark_inference.cpp",
+    " M tests/performance/test_benchmark_report.py",
+    "?? docs/performance_results/2026-12-02-head-to-head/",
+    "?? docs/performance_results/2026-12-02-updated/",
+    "?? include/models/decision_tree_classifier.h",
+    "?? pybinding/bindings/models/decision_tree_classifier.cpp",
+    "?? pybinding/bindings/models/decision_tree_classifier.h",
+    "?? src/models/decision_tree_classifier.cpp",
+    "?? tests/cpp/unit/models/test_decision_tree_classifier.cpp",
+    "?? tests/performance/benchmark_classifier_comparison.cpp",
+    "?? tests/performance/benchmark_decision_tree.cpp",
+    "?? tests/python/test_decision_tree_classifier.py"
+  ],
+  "platform": "Linux-6.12.0-264.21.1.el10_3.x86_64-x86_64-with-glibc2.39",
+  "processor": "Intel(R) Core(TM) 5 120U",
+  "available_cpus": 1,
+  "repetitions": 3,
+  "build_dir": "/home/devel/ai-lab/projects/ai-devel/machineLearning/build/benchmarks",
+  "cmake": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "USE_OPENMP": "OFF"
+  },
+  "compiler_version": "c++ (GCC) 14.4.1 20260724 (Red Hat 14.4.1-5)",
+  "executables_sha256": {
+    "linear": "2f367789af0e354b86527534ddffb3dfd38d37584b739c3fe93bc9c0e60119f9",
+    "logistic": "f4063b2ff2271175f458e386bd5ccc7ae7b5f1e8f88ccaea1e44a3d993b290ca",
+    "neural": "287f42fd7e06392ac8abe6e48f89189d0876ed913bc73fe9c8090a1e345577fc",
+    "decision_tree": "426bde83ff05fd2976d553bbd7e8f74e19fcf4838021dd65a8f03cdb8639c076",
+    "classifier_comparison": "184f043bafe08c5614970c61c9ce80a997c19d8e8362b61463140230cfe5dca3",
+    "sequences": "e596e27c128e791382d51f842750fbbceb1de010ed5320fe91b71c823cee1b0f",
+    "inference": "0e8caffb647bde2fb4b78d6630532233de05a7562ec5b8358cba2dd43aa6387e"
+  },
+  "timing": "Median/min/max of fit wall-clock durations, except in-memory checkpoint save/load; inference.csv reports per-item batched inference across five runs.",
+  "note": "Model quality uses held-out synthetic data; neural loss is final training loss."
+}

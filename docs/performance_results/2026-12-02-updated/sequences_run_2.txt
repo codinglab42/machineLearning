@@ -1,0 +1,15 @@
+
+SEQUENCE - Recurrent training
+--------------------------------------------------------------------------------
+Type Time_ms Test_MSE Zero_baseline_MSE
+SimpleRNN 53.258823 0.035290 0.152086
+LSTM 228.499969 0.012483 0.152086
+GRU 148.675347 0.009999 0.152086
+
+SEQUENCE - Checkpoint in memory
+--------------------------------------------------------------------------------
+Operation Time_ms Bytes
+Save 0.036807 15763
+Load 30.369481 15763
+
+Benchmark completato!

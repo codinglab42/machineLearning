@@ -1,0 +1,2200 @@
+{
+  "runs": [
+    {
+      "linear": {
+        "sample_scaling": [
+          {
+            "samples": 100,
+            "time_ms": 0.1605,
+            "r2": 0.9968,
+            "iterations": 550
+          },
+          {
+            "samples": 1000,
+            "time_ms": 0.9525,
+            "r2": 0.9985,
+            "iterations": 477
+          },
+          {
+            "samples": 10000,
+            "time_ms": 61.1003,
+            "r2": 0.9988,
+            "iterations": 469
+          },
+          {
+            "samples": 100000,
+            "time_ms": 2022.9915,
+            "r2": 0.9988,
+            "iterations": 459
+          },
+          {
+            "samples": 500000,
+            "time_ms": 9801.5522,
+            "r2": 0.9988,
+            "iterations": 458
+          }
+        ],
+        "feature_scaling": [
+          {
+            "features": 5,
+            "time_ms": 5.9898,
+            "r2": 0.9967,
+            "iterations": 416
+          },
+          {
+            "features": 10,
+            "time_ms": 60.6253,
+            "r2": 0.9988,
+            "iterations": 469
+          },
+          {
+            "features": 50,
+            "time_ms": 402.1629,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "features": 100,
+            "time_ms": 1084.3443,
+            "r2": 0.9999,
+            "iterations": 593
+          },
+          {
+            "features": 500,
+            "time_ms": 13218.2963,
+            "r2": 1.0,
+            "iterations": 836
+          }
+        ],
+        "solvers": [
+          {
+            "solver": "Gradient Descent",
+            "time_ms": 32.7348,
+            "r2": 0.9988,
+            "iterations": 469
+          },
+          {
+            "solver": "Normal Equation",
+            "time_ms": 6.2291,
+            "r2": 0.9989,
+            "iterations": 0
+          },
+          {
+            "solver": "SVD",
+            "time_ms": 1.4465,
+            "r2": 0.9989,
+            "iterations": 0
+          }
+        ],
+        "regularization": [
+          {
+            "lambda": 0.0,
+            "time_ms": 363.9329,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "lambda": 0.001,
+            "time_ms": 392.5277,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "lambda": 0.01,
+            "time_ms": 362.9756,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "lambda": 0.1,
+            "time_ms": 374.7784,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "lambda": 1.0,
+            "time_ms": 364.7865,
+            "r2": 0.9997,
+            "iterations": 547
+          }
+        ]
+      },
+      "logistic": {
+        "sample_scaling": [
+          {
+            "samples": 100,
+            "time_ms": 9.958,
+            "accuracy": 0.95,
+            "iters": 1000
+          },
+          {
+            "samples": 1000,
+            "time_ms": 43.0538,
+            "accuracy": 0.93,
+            "iters": 1000
+          },
+          {
+            "samples": 10000,
+            "time_ms": 1041.6478,
+            "accuracy": 0.955,
+            "iters": 1000
+          },
+          {
+            "samples": 50000,
+            "time_ms": 6279.7915,
+            "accuracy": 0.9503,
+            "iters": 1000
+          },
+          {
+            "samples": 100000,
+            "time_ms": 12673.8651,
+            "accuracy": 0.9472,
+            "iters": 1000
+          }
+        ],
+        "feature_scaling": [
+          {
+            "features": 5,
+            "time_ms": 705.812,
+            "accuracy": 0.904,
+            "iters": 1000
+          },
+          {
+            "features": 10,
+            "time_ms": 831.7339,
+            "accuracy": 0.955,
+            "iters": 1000
+          },
+          {
+            "features": 50,
+            "time_ms": 1561.9393,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "features": 100,
+            "time_ms": 3517.7883,
+            "accuracy": 0.9655,
+            "iters": 1000
+          },
+          {
+            "features": 500,
+            "time_ms": 21334.9792,
+            "accuracy": 0.9315,
+            "iters": 1000
+          }
+        ],
+        "regularization": [
+          {
+            "lambda": 0.0,
+            "time_ms": 1649.1459,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "lambda": 0.001,
+            "time_ms": 1601.3934,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "lambda": 0.01,
+            "time_ms": 1554.1861,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "lambda": 0.1,
+            "time_ms": 1589.051,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "lambda": 1.0,
+            "time_ms": 1597.7864,
+            "accuracy": 0.9645,
+            "iters": 1000
+          }
+        ]
+      },
+      "neural": {
+        "sample_scaling": [
+          {
+            "samples": 100,
+            "time_ms": 14.0939,
+            "accuracy": 0.9,
+            "loss": 0.0008,
+            "baseline": 0.5
+          },
+          {
+            "samples": 500,
+            "time_ms": 139.9198,
+            "accuracy": 0.82,
+            "loss": 0.0005,
+            "baseline": 0.5
+          },
+          {
+            "samples": 1000,
+            "time_ms": 252.3166,
+            "accuracy": 0.865,
+            "loss": 0.0005,
+            "baseline": 0.515
+          },
+          {
+            "samples": 5000,
+            "time_ms": 1162.196,
+            "accuracy": 0.886,
+            "loss": 0.0783,
+            "baseline": 0.504
+          },
+          {
+            "samples": 10000,
+            "time_ms": 2241.7636,
+            "accuracy": 0.875,
+            "loss": 0.1449,
+            "baseline": 0.513
+          }
+        ],
+        "feature_scaling": [
+          {
+            "features": 5,
+            "time_ms": 2366.5311,
+            "accuracy": 0.876,
+            "loss": 0.1588,
+            "baseline": 0.504
+          },
+          {
+            "features": 10,
+            "time_ms": 2403.5004,
+            "accuracy": 0.864,
+            "loss": 0.04,
+            "baseline": 0.504
+          },
+          {
+            "features": 20,
+            "time_ms": 2335.4366,
+            "accuracy": 0.829,
+            "loss": 0.0845,
+            "baseline": 0.509
+          },
+          {
+            "features": 50,
+            "time_ms": 3402.6334,
+            "accuracy": 0.845,
+            "loss": 0.0936,
+            "baseline": 0.503
+          },
+          {
+            "features": 100,
+            "time_ms": 5551.9679,
+            "accuracy": 0.839,
+            "loss": 0.0043,
+            "baseline": 0.524
+          }
+        ],
+        "neuron_scaling": [
+          {
+            "arch": "10->16->1",
+            "time_ms": 137.7223,
+            "accuracy": 0.901,
+            "params": 193,
+            "baseline": 0.504
+          },
+          {
+            "arch": "10->32->1",
+            "time_ms": 327.3369,
+            "accuracy": 0.899,
+            "params": 385,
+            "baseline": 0.504
+          },
+          {
+            "arch": "10->64->1",
+            "time_ms": 557.3612,
+            "accuracy": 0.904,
+            "params": 769,
+            "baseline": 0.504
+          },
+          {
+            "arch": "10->128->1",
+            "time_ms": 923.328,
+            "accuracy": 0.899,
+            "params": 1537,
+            "baseline": 0.504
+          },
+          {
+            "arch": "10->256->1",
+            "time_ms": 2296.7022,
+            "accuracy": 0.895,
+            "params": 3073,
+            "baseline": 0.504
+          }
+        ],
+        "optimizers": [
+          {
+            "optimizer": "SGD",
+            "time_ms": 538.1486,
+            "accuracy": 0.896,
+            "loss": 0.2543,
+            "baseline": 0.504
+          },
+          {
+            "optimizer": "Momentum",
+            "time_ms": 486.4835,
+            "accuracy": 0.893,
+            "loss": 0.1993,
+            "baseline": 0.504
+          },
+          {
+            "optimizer": "Adam",
+            "time_ms": 590.3212,
+            "accuracy": 0.902,
+            "loss": 0.1633,
+            "baseline": 0.504
+          },
+          {
+            "optimizer": "RMSprop",
+            "time_ms": 705.9639,
+            "accuracy": 0.893,
+            "loss": 0.1672,
+            "baseline": 0.504
+          },
+          {
+            "optimizer": "Adagrad",
+            "time_ms": 580.2271,
+            "accuracy": 0.906,
+            "loss": 0.2553,
+            "baseline": 0.504
+          }
+        ],
+        "regularizers": [
+          {
+            "regularizer": "None",
+            "time_ms": 625.8174,
+            "accuracy": 0.902,
+            "loss": 0.1633,
+            "baseline": 0.504
+          },
+          {
+            "regularizer": "L1",
+            "time_ms": 666.5968,
+            "accuracy": 0.905,
+            "loss": 0.2589,
+            "baseline": 0.504
+          },
+          {
+            "regularizer": "L2",
+            "time_ms": 562.6849,
+            "accuracy": 0.901,
+            "loss": 0.234,
+            "baseline": 0.504
+          },
+          {
+            "regularizer": "ElasticNet",
+            "time_ms": 586.0236,
+            "accuracy": 0.907,
+            "loss": 0.2521,
+            "baseline": 0.504
+          }
+        ]
+      },
+      "decision_tree": {
+        "sample_scaling": [
+          {
+            "samples": 500,
+            "time_ms": 0.8769,
+            "accuracy": 0.78,
+            "baseline": 0.51
+          },
+          {
+            "samples": 1000,
+            "time_ms": 1.9942,
+            "accuracy": 0.815,
+            "baseline": 0.5
+          },
+          {
+            "samples": 5000,
+            "time_ms": 28.0485,
+            "accuracy": 0.824,
+            "baseline": 0.505
+          },
+          {
+            "samples": 10000,
+            "time_ms": 121.8113,
+            "accuracy": 0.8365,
+            "baseline": 0.501
+          }
+        ],
+        "feature_scaling": [
+          {
+            "features": 5,
+            "time_ms": 20.4657,
+            "accuracy": 0.825,
+            "baseline": 0.518
+          },
+          {
+            "features": 10,
+            "time_ms": 71.2311,
+            "accuracy": 0.824,
+            "baseline": 0.505
+          },
+          {
+            "features": 20,
+            "time_ms": 110.4504,
+            "accuracy": 0.829,
+            "baseline": 0.504
+          },
+          {
+            "features": 50,
+            "time_ms": 350.128,
+            "accuracy": 0.81,
+            "baseline": 0.501
+          }
+        ],
+        "max_depth": [
+          {
+            "max_depth": 2,
+            "time_ms": 31.5425,
+            "accuracy": 0.819,
+            "baseline": 0.505
+          },
+          {
+            "max_depth": 4,
+            "time_ms": 22.4852,
+            "accuracy": 0.818,
+            "baseline": 0.505
+          },
+          {
+            "max_depth": 6,
+            "time_ms": 24.5271,
+            "accuracy": 0.824,
+            "baseline": 0.505
+          },
+          {
+            "max_depth": 8,
+            "time_ms": 76.643,
+            "accuracy": 0.848,
+            "baseline": 0.505
+          }
+        ]
+      },
+      "sequences": {
+        "recurrent": [
+          {
+            "type": "SimpleRNN",
+            "time_ms": 32.861732,
+            "test_mse": 0.03529,
+            "baseline_mse": 0.152086
+          },
+          {
+            "type": "LSTM",
+            "time_ms": 211.734479,
+            "test_mse": 0.012483,
+            "baseline_mse": 0.152086
+          },
+          {
+            "type": "GRU",
+            "time_ms": 91.903722,
+            "test_mse": 0.009999,
+            "baseline_mse": 0.152086
+          }
+        ],
+        "checkpoint": [
+          {
+            "operation": "Save",
+            "time_ms": 0.035658,
+            "bytes": 15763
+          },
+          {
+            "operation": "Load",
+            "time_ms": 26.954356,
+            "bytes": 15763
+          }
+        ]
+      }
+    },
+    {
+      "linear": {
+        "sample_scaling": [
+          {
+            "samples": 100,
+            "time_ms": 0.1351,
+            "r2": 0.9968,
+            "iterations": 550
+          },
+          {
+            "samples": 1000,
+            "time_ms": 1.0309,
+            "r2": 0.9985,
+            "iterations": 477
+          },
+          {
+            "samples": 10000,
+            "time_ms": 72.9083,
+            "r2": 0.9988,
+            "iterations": 469
+          },
+          {
+            "samples": 100000,
+            "time_ms": 1801.2184,
+            "r2": 0.9988,
+            "iterations": 459
+          },
+          {
+            "samples": 500000,
+            "time_ms": 10693.2005,
+            "r2": 0.9988,
+            "iterations": 458
+          }
+        ],
+        "feature_scaling": [
+          {
+            "features": 5,
+            "time_ms": 21.5722,
+            "r2": 0.9967,
+            "iterations": 416
+          },
+          {
+            "features": 10,
+            "time_ms": 22.7958,
+            "r2": 0.9988,
+            "iterations": 469
+          },
+          {
+            "features": 50,
+            "time_ms": 341.019,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "features": 100,
+            "time_ms": 1151.2377,
+            "r2": 0.9999,
+            "iterations": 593
+          },
+          {
+            "features": 500,
+            "time_ms": 12406.6602,
+            "r2": 1.0,
+            "iterations": 836
+          }
+        ],
+        "solvers": [
+          {
+            "solver": "Gradient Descent",
+            "time_ms": 40.918,
+            "r2": 0.9988,
+            "iterations": 469
+          },
+          {
+            "solver": "Normal Equation",
+            "time_ms": 1.3589,
+            "r2": 0.9989,
+            "iterations": 0
+          },
+          {
+            "solver": "SVD",
+            "time_ms": 1.3347,
+            "r2": 0.9989,
+            "iterations": 0
+          }
+        ],
+        "regularization": [
+          {
+            "lambda": 0.0,
+            "time_ms": 243.8117,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "lambda": 0.001,
+            "time_ms": 275.3074,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "lambda": 0.01,
+            "time_ms": 257.4157,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "lambda": 0.1,
+            "time_ms": 261.7406,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "lambda": 1.0,
+            "time_ms": 290.3743,
+            "r2": 0.9997,
+            "iterations": 547
+          }
+        ]
+      },
+      "logistic": {
+        "sample_scaling": [
+          {
+            "samples": 100,
+            "time_ms": 1.2085,
+            "accuracy": 0.95,
+            "iters": 1000
+          },
+          {
+            "samples": 1000,
+            "time_ms": 32.414,
+            "accuracy": 0.93,
+            "iters": 1000
+          },
+          {
+            "samples": 10000,
+            "time_ms": 919.0549,
+            "accuracy": 0.955,
+            "iters": 1000
+          },
+          {
+            "samples": 50000,
+            "time_ms": 6159.45,
+            "accuracy": 0.9503,
+            "iters": 1000
+          },
+          {
+            "samples": 100000,
+            "time_ms": 12597.1547,
+            "accuracy": 0.9472,
+            "iters": 1000
+          }
+        ],
+        "feature_scaling": [
+          {
+            "features": 5,
+            "time_ms": 680.2167,
+            "accuracy": 0.904,
+            "iters": 1000
+          },
+          {
+            "features": 10,
+            "time_ms": 910.4488,
+            "accuracy": 0.955,
+            "iters": 1000
+          },
+          {
+            "features": 50,
+            "time_ms": 1894.789,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "features": 100,
+            "time_ms": 3358.0696,
+            "accuracy": 0.9655,
+            "iters": 1000
+          },
+          {
+            "features": 500,
+            "time_ms": 20267.0908,
+            "accuracy": 0.9315,
+            "iters": 1000
+          }
+        ],
+        "regularization": [
+          {
+            "lambda": 0.0,
+            "time_ms": 1676.9056,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "lambda": 0.001,
+            "time_ms": 1889.3304,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "lambda": 0.01,
+            "time_ms": 2296.6443,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "lambda": 0.1,
+            "time_ms": 1954.7481,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "lambda": 1.0,
+            "time_ms": 1720.3905,
+            "accuracy": 0.9645,
+            "iters": 1000
+          }
+        ]
+      },
+      "neural": {
+        "sample_scaling": [
+          {
+            "samples": 100,
+            "time_ms": 16.6428,
+            "accuracy": 0.9,
+            "loss": 0.0008,
+            "baseline": 0.5
+          },
+          {
+            "samples": 500,
+            "time_ms": 84.5458,
+            "accuracy": 0.82,
+            "loss": 0.0005,
+            "baseline": 0.5
+          },
+          {
+            "samples": 1000,
+            "time_ms": 216.8045,
+            "accuracy": 0.865,
+            "loss": 0.0005,
+            "baseline": 0.515
+          },
+          {
+            "samples": 5000,
+            "time_ms": 1216.1911,
+            "accuracy": 0.886,
+            "loss": 0.0783,
+            "baseline": 0.504
+          },
+          {
+            "samples": 10000,
+            "time_ms": 2709.5359,
+            "accuracy": 0.875,
+            "loss": 0.1449,
+            "baseline": 0.513
+          }
+        ],
+        "feature_scaling": [
+          {
+            "features": 5,
+            "time_ms": 2363.6891,
+            "accuracy": 0.876,
+            "loss": 0.1588,
+            "baseline": 0.504
+          },
+          {
+            "features": 10,
+            "time_ms": 2438.0651,
+            "accuracy": 0.864,
+            "loss": 0.04,
+            "baseline": 0.504
+          },
+          {
+            "features": 20,
+            "time_ms": 2178.478,
+            "accuracy": 0.829,
+            "loss": 0.0845,
+            "baseline": 0.509
+          },
+          {
+            "features": 50,
+            "time_ms": 2758.1267,
+            "accuracy": 0.845,
+            "loss": 0.0936,
+            "baseline": 0.503
+          },
+          {
+            "features": 100,
+            "time_ms": 5583.0769,
+            "accuracy": 0.839,
+            "loss": 0.0043,
+            "baseline": 0.524
+          }
+        ],
+        "neuron_scaling": [
+          {
+            "arch": "10->16->1",
+            "time_ms": 234.9423,
+            "accuracy": 0.901,
+            "params": 193,
+            "baseline": 0.504
+          },
+          {
+            "arch": "10->32->1",
+            "time_ms": 291.9139,
+            "accuracy": 0.899,
+            "params": 385,
+            "baseline": 0.504
+          },
+          {
+            "arch": "10->64->1",
+            "time_ms": 449.538,
+            "accuracy": 0.904,
+            "params": 769,
+            "baseline": 0.504
+          },
+          {
+            "arch": "10->128->1",
+            "time_ms": 930.1574,
+            "accuracy": 0.899,
+            "params": 1537,
+            "baseline": 0.504
+          },
+          {
+            "arch": "10->256->1",
+            "time_ms": 1933.0024,
+            "accuracy": 0.895,
+            "params": 3073,
+            "baseline": 0.504
+          }
+        ],
+        "optimizers": [
+          {
+            "optimizer": "SGD",
+            "time_ms": 558.1186,
+            "accuracy": 0.896,
+            "loss": 0.2543,
+            "baseline": 0.504
+          },
+          {
+            "optimizer": "Momentum",
+            "time_ms": 566.7005,
+            "accuracy": 0.893,
+            "loss": 0.1993,
+            "baseline": 0.504
+          },
+          {
+            "optimizer": "Adam",
+            "time_ms": 615.0156,
+            "accuracy": 0.902,
+            "loss": 0.1633,
+            "baseline": 0.504
+          },
+          {
+            "optimizer": "RMSprop",
+            "time_ms": 619.7507,
+            "accuracy": 0.893,
+            "loss": 0.1672,
+            "baseline": 0.504
+          },
+          {
+            "optimizer": "Adagrad",
+            "time_ms": 605.6827,
+            "accuracy": 0.906,
+            "loss": 0.2553,
+            "baseline": 0.504
+          }
+        ],
+        "regularizers": [
+          {
+            "regularizer": "None",
+            "time_ms": 576.7576,
+            "accuracy": 0.902,
+            "loss": 0.1633,
+            "baseline": 0.504
+          },
+          {
+            "regularizer": "L1",
+            "time_ms": 632.51,
+            "accuracy": 0.905,
+            "loss": 0.2589,
+            "baseline": 0.504
+          },
+          {
+            "regularizer": "L2",
+            "time_ms": 801.9156,
+            "accuracy": 0.901,
+            "loss": 0.234,
+            "baseline": 0.504
+          },
+          {
+            "regularizer": "ElasticNet",
+            "time_ms": 805.7923,
+            "accuracy": 0.907,
+            "loss": 0.2521,
+            "baseline": 0.504
+          }
+        ]
+      },
+      "decision_tree": {
+        "sample_scaling": [
+          {
+            "samples": 500,
+            "time_ms": 0.8532,
+            "accuracy": 0.78,
+            "baseline": 0.51
+          },
+          {
+            "samples": 1000,
+            "time_ms": 2.0291,
+            "accuracy": 0.815,
+            "baseline": 0.5
+          },
+          {
+            "samples": 5000,
+            "time_ms": 52.1462,
+            "accuracy": 0.824,
+            "baseline": 0.505
+          },
+          {
+            "samples": 10000,
+            "time_ms": 151.8405,
+            "accuracy": 0.8365,
+            "baseline": 0.501
+          }
+        ],
+        "feature_scaling": [
+          {
+            "features": 5,
+            "time_ms": 50.3964,
+            "accuracy": 0.825,
+            "baseline": 0.518
+          },
+          {
+            "features": 10,
+            "time_ms": 68.3917,
+            "accuracy": 0.824,
+            "baseline": 0.505
+          },
+          {
+            "features": 20,
+            "time_ms": 108.6554,
+            "accuracy": 0.829,
+            "baseline": 0.504
+          },
+          {
+            "features": 50,
+            "time_ms": 304.9135,
+            "accuracy": 0.81,
+            "baseline": 0.501
+          }
+        ],
+        "max_depth": [
+          {
+            "max_depth": 2,
+            "time_ms": 18.9795,
+            "accuracy": 0.819,
+            "baseline": 0.505
+          },
+          {
+            "max_depth": 4,
+            "time_ms": 30.5354,
+            "accuracy": 0.818,
+            "baseline": 0.505
+          },
+          {
+            "max_depth": 6,
+            "time_ms": 43.9773,
+            "accuracy": 0.824,
+            "baseline": 0.505
+          },
+          {
+            "max_depth": 8,
+            "time_ms": 74.6184,
+            "accuracy": 0.848,
+            "baseline": 0.505
+          }
+        ]
+      },
+      "sequences": {
+        "recurrent": [
+          {
+            "type": "SimpleRNN",
+            "time_ms": 53.258823,
+            "test_mse": 0.03529,
+            "baseline_mse": 0.152086
+          },
+          {
+            "type": "LSTM",
+            "time_ms": 228.499969,
+            "test_mse": 0.012483,
+            "baseline_mse": 0.152086
+          },
+          {
+            "type": "GRU",
+            "time_ms": 148.675347,
+            "test_mse": 0.009999,
+            "baseline_mse": 0.152086
+          }
+        ],
+        "checkpoint": [
+          {
+            "operation": "Save",
+            "time_ms": 0.036807,
+            "bytes": 15763
+          },
+          {
+            "operation": "Load",
+            "time_ms": 30.369481,
+            "bytes": 15763
+          }
+        ]
+      }
+    },
+    {
+      "linear": {
+        "sample_scaling": [
+          {
+            "samples": 100,
+            "time_ms": 0.1555,
+            "r2": 0.9968,
+            "iterations": 550
+          },
+          {
+            "samples": 1000,
+            "time_ms": 0.915,
+            "r2": 0.9985,
+            "iterations": 477
+          },
+          {
+            "samples": 10000,
+            "time_ms": 57.5777,
+            "r2": 0.9988,
+            "iterations": 469
+          },
+          {
+            "samples": 100000,
+            "time_ms": 1726.596,
+            "r2": 0.9988,
+            "iterations": 459
+          },
+          {
+            "samples": 500000,
+            "time_ms": 11267.5889,
+            "r2": 0.9988,
+            "iterations": 458
+          }
+        ],
+        "feature_scaling": [
+          {
+            "features": 5,
+            "time_ms": 30.1411,
+            "r2": 0.9967,
+            "iterations": 416
+          },
+          {
+            "features": 10,
+            "time_ms": 23.5339,
+            "r2": 0.9988,
+            "iterations": 469
+          },
+          {
+            "features": 50,
+            "time_ms": 586.572,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "features": 100,
+            "time_ms": 1423.1266,
+            "r2": 0.9999,
+            "iterations": 593
+          },
+          {
+            "features": 500,
+            "time_ms": 13007.2062,
+            "r2": 1.0,
+            "iterations": 836
+          }
+        ],
+        "solvers": [
+          {
+            "solver": "Gradient Descent",
+            "time_ms": 45.0204,
+            "r2": 0.9988,
+            "iterations": 469
+          },
+          {
+            "solver": "Normal Equation",
+            "time_ms": 16.2185,
+            "r2": 0.9989,
+            "iterations": 0
+          },
+          {
+            "solver": "SVD",
+            "time_ms": 1.4815,
+            "r2": 0.9989,
+            "iterations": 0
+          }
+        ],
+        "regularization": [
+          {
+            "lambda": 0.0,
+            "time_ms": 401.5248,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "lambda": 0.001,
+            "time_ms": 450.261,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "lambda": 0.01,
+            "time_ms": 417.5007,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "lambda": 0.1,
+            "time_ms": 422.0334,
+            "r2": 0.9997,
+            "iterations": 547
+          },
+          {
+            "lambda": 1.0,
+            "time_ms": 456.4764,
+            "r2": 0.9997,
+            "iterations": 547
+          }
+        ]
+      },
+      "logistic": {
+        "sample_scaling": [
+          {
+            "samples": 100,
+            "time_ms": 1.3085,
+            "accuracy": 0.95,
+            "iters": 1000
+          },
+          {
+            "samples": 1000,
+            "time_ms": 44.7059,
+            "accuracy": 0.93,
+            "iters": 1000
+          },
+          {
+            "samples": 10000,
+            "time_ms": 961.4619,
+            "accuracy": 0.955,
+            "iters": 1000
+          },
+          {
+            "samples": 50000,
+            "time_ms": 6554.7894,
+            "accuracy": 0.9503,
+            "iters": 1000
+          },
+          {
+            "samples": 100000,
+            "time_ms": 14207.5691,
+            "accuracy": 0.9472,
+            "iters": 1000
+          }
+        ],
+        "feature_scaling": [
+          {
+            "features": 5,
+            "time_ms": 848.5592,
+            "accuracy": 0.904,
+            "iters": 1000
+          },
+          {
+            "features": 10,
+            "time_ms": 952.1255,
+            "accuracy": 0.955,
+            "iters": 1000
+          },
+          {
+            "features": 50,
+            "time_ms": 2056.7317,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "features": 100,
+            "time_ms": 3564.3297,
+            "accuracy": 0.9655,
+            "iters": 1000
+          },
+          {
+            "features": 500,
+            "time_ms": 20730.9838,
+            "accuracy": 0.9315,
+            "iters": 1000
+          }
+        ],
+        "regularization": [
+          {
+            "lambda": 0.0,
+            "time_ms": 1708.6267,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "lambda": 0.001,
+            "time_ms": 1651.0059,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "lambda": 0.01,
+            "time_ms": 1740.1449,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "lambda": 0.1,
+            "time_ms": 1765.4546,
+            "accuracy": 0.9645,
+            "iters": 1000
+          },
+          {
+            "lambda": 1.0,
+            "time_ms": 1663.0752,
+            "accuracy": 0.9645,
+            "iters": 1000
+          }
+        ]
+      },
+      "neural": {
+        "sample_scaling": [
+          {
+            "samples": 100,
+            "time_ms": 21.5816,
+            "accuracy": 0.9,
+            "loss": 0.0008,
+            "baseline": 0.5
+          },
+          {
+            "samples": 500,
+            "time_ms": 117.3987,
+            "accuracy": 0.82,
+            "loss": 0.0005,
+            "baseline": 0.5
+          },
+          {
+            "samples": 1000,
+            "time_ms": 261.7377,
+            "accuracy": 0.865,
+            "loss": 0.0005,
+            "baseline": 0.515
+          },
+          {
+            "samples": 5000,
+            "time_ms": 1296.4788,
+            "accuracy": 0.886,
+            "loss": 0.0783,
+            "baseline": 0.504
+          },
+          {
+            "samples": 10000,
+            "time_ms": 2194.7228,
+            "accuracy": 0.875,
+            "loss": 0.1449,
+            "baseline": 0.513
+          }
+        ],
+        "feature_scaling": [
+          {
+            "features": 5,
+            "time_ms": 2458.5844,
+            "accuracy": 0.876,
+            "loss": 0.1588,
+            "baseline": 0.504
+          },
+          {
+            "features": 10,
+            "time_ms": 2259.3156,
+            "accuracy": 0.864,
+            "loss": 0.04,
+            "baseline": 0.504
+          },
+          {
+            "features": 20,
+            "time_ms": 2481.214,
+            "accuracy": 0.829,
+            "loss": 0.0845,
+            "baseline": 0.509
+          },
+          {
+            "features": 50,
+            "time_ms": 3913.2778,
+            "accuracy": 0.845,
+            "loss": 0.0936,
+            "baseline": 0.503
+          },
+          {
+            "features": 100,
+            "time_ms": 6143.0052,
+            "accuracy": 0.839,
+            "loss": 0.0043,
+            "baseline": 0.524
+          }
+        ],
+        "neuron_scaling": [
+          {
+            "arch": "10->16->1",
+            "time_ms": 178.869,
+            "accuracy": 0.901,
+            "params": 193,
+            "baseline": 0.504
+          },
+          {
+            "arch": "10->32->1",
+            "time_ms": 304.5205,
+            "accuracy": 0.899,
+            "params": 385,
+            "baseline": 0.504
+          },
+          {
+            "arch": "10->64->1",
+            "time_ms": 579.1203,
+            "accuracy": 0.904,
+            "params": 769,
+            "baseline": 0.504
+          },
+          {
+            "arch": "10->128->1",
+            "time_ms": 1041.6301,
+            "accuracy": 0.899,
+            "params": 1537,
+            "baseline": 0.504
+          },
+          {
+            "arch": "10->256->1",
+            "time_ms": 2070.7684,
+            "accuracy": 0.895,
+            "params": 3073,
+            "baseline": 0.504
+          }
+        ],
+        "optimizers": [
+          {
+            "optimizer": "SGD",
+            "time_ms": 506.0492,
+            "accuracy": 0.896,
+            "loss": 0.2543,
+            "baseline": 0.504
+          },
+          {
+            "optimizer": "Momentum",
+            "time_ms": 585.2377,
+            "accuracy": 0.893,
+            "loss": 0.1993,
+            "baseline": 0.504
+          },
+          {
+            "optimizer": "Adam",
+            "time_ms": 638.6142,
+            "accuracy": 0.902,
+            "loss": 0.1633,
+            "baseline": 0.504
+          },
+          {
+            "optimizer": "RMSprop",
+            "time_ms": 561.9453,
+            "accuracy": 0.893,
+            "loss": 0.1672,
+            "baseline": 0.504
+          },
+          {
+            "optimizer": "Adagrad",
+            "time_ms": 519.8125,
+            "accuracy": 0.906,
+            "loss": 0.2553,
+            "baseline": 0.504
+          }
+        ],
+        "regularizers": [
+          {
+            "regularizer": "None",
+            "time_ms": 591.0631,
+            "accuracy": 0.902,
+            "loss": 0.1633,
+            "baseline": 0.504
+          },
+          {
+            "regularizer": "L1",
+            "time_ms": 603.8372,
+            "accuracy": 0.905,
+            "loss": 0.2589,
+            "baseline": 0.504
+          },
+          {
+            "regularizer": "L2",
+            "time_ms": 639.0607,
+            "accuracy": 0.901,
+            "loss": 0.234,
+            "baseline": 0.504
+          },
+          {
+            "regularizer": "ElasticNet",
+            "time_ms": 610.5832,
+            "accuracy": 0.907,
+            "loss": 0.2521,
+            "baseline": 0.504
+          }
+        ]
+      },
+      "decision_tree": {
+        "sample_scaling": [
+          {
+            "samples": 500,
+            "time_ms": 1.0238,
+            "accuracy": 0.78,
+            "baseline": 0.51
+          },
+          {
+            "samples": 1000,
+            "time_ms": 2.0743,
+            "accuracy": 0.815,
+            "baseline": 0.5
+          },
+          {
+            "samples": 5000,
+            "time_ms": 45.8873,
+            "accuracy": 0.824,
+            "baseline": 0.505
+          },
+          {
+            "samples": 10000,
+            "time_ms": 107.994,
+            "accuracy": 0.8365,
+            "baseline": 0.501
+          }
+        ],
+        "feature_scaling": [
+          {
+            "features": 5,
+            "time_ms": 28.7029,
+            "accuracy": 0.825,
+            "baseline": 0.518
+          },
+          {
+            "features": 10,
+            "time_ms": 49.2334,
+            "accuracy": 0.824,
+            "baseline": 0.505
+          },
+          {
+            "features": 20,
+            "time_ms": 176.2813,
+            "accuracy": 0.829,
+            "baseline": 0.504
+          },
+          {
+            "features": 50,
+            "time_ms": 358.3684,
+            "accuracy": 0.81,
+            "baseline": 0.501
+          }
+        ],
+        "max_depth": [
+          {
+            "max_depth": 2,
+            "time_ms": 20.395,
+            "accuracy": 0.819,
+            "baseline": 0.505
+          },
+          {
+            "max_depth": 4,
+            "time_ms": 24.8013,
+            "accuracy": 0.818,
+            "baseline": 0.505
+          },
+          {
+            "max_depth": 6,
+            "time_ms": 53.6547,
+            "accuracy": 0.824,
+            "baseline": 0.505
+          },
+          {
+            "max_depth": 8,
+            "time_ms": 71.3078,
+            "accuracy": 0.848,
+            "baseline": 0.505
+          }
+        ]
+      },
+      "sequences": {
+        "recurrent": [
+          {
+            "type": "SimpleRNN",
+            "time_ms": 73.609049,
+            "test_mse": 0.03529,
+            "baseline_mse": 0.152086
+          },
+          {
+            "type": "LSTM",
+            "time_ms": 218.226773,
+            "test_mse": 0.012483,
+            "baseline_mse": 0.152086
+          },
+          {
+            "type": "GRU",
+            "time_ms": 122.595652,
+            "test_mse": 0.009999,
+            "baseline_mse": 0.152086
+          }
+        ],
+        "checkpoint": [
+          {
+            "operation": "Save",
+            "time_ms": 0.039849,
+            "bytes": 15763
+          },
+          {
+            "operation": "Load",
+            "time_ms": 33.866805,
+            "bytes": 15763
+          }
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "linear": {
+      "sample_scaling": [
+        {
+          "samples": 100,
+          "time_ms": 0.1555,
+          "r2": 0.9968,
+          "iterations": 550,
+          "min_ms": 0.1351,
+          "max_ms": 0.1605
+        },
+        {
+          "samples": 1000,
+          "time_ms": 0.9525,
+          "r2": 0.9985,
+          "iterations": 477,
+          "min_ms": 0.915,
+          "max_ms": 1.0309
+        },
+        {
+          "samples": 10000,
+          "time_ms": 61.1003,
+          "r2": 0.9988,
+          "iterations": 469,
+          "min_ms": 57.5777,
+          "max_ms": 72.9083
+        },
+        {
+          "samples": 100000,
+          "time_ms": 1801.2184,
+          "r2": 0.9988,
+          "iterations": 459,
+          "min_ms": 1726.596,
+          "max_ms": 2022.9915
+        },
+        {
+          "samples": 500000,
+          "time_ms": 10693.2005,
+          "r2": 0.9988,
+          "iterations": 458,
+          "min_ms": 9801.5522,
+          "max_ms": 11267.5889
+        }
+      ],
+      "feature_scaling": [
+        {
+          "features": 5,
+          "time_ms": 21.5722,
+          "r2": 0.9967,
+          "iterations": 416,
+          "min_ms": 5.9898,
+          "max_ms": 30.1411
+        },
+        {
+          "features": 10,
+          "time_ms": 23.5339,
+          "r2": 0.9988,
+          "iterations": 469,
+          "min_ms": 22.7958,
+          "max_ms": 60.6253
+        },
+        {
+          "features": 50,
+          "time_ms": 402.1629,
+          "r2": 0.9997,
+          "iterations": 547,
+          "min_ms": 341.019,
+          "max_ms": 586.572
+        },
+        {
+          "features": 100,
+          "time_ms": 1151.2377,
+          "r2": 0.9999,
+          "iterations": 593,
+          "min_ms": 1084.3443,
+          "max_ms": 1423.1266
+        },
+        {
+          "features": 500,
+          "time_ms": 13007.2062,
+          "r2": 1.0,
+          "iterations": 836,
+          "min_ms": 12406.6602,
+          "max_ms": 13218.2963
+        }
+      ],
+      "solvers": [
+        {
+          "solver": "Gradient Descent",
+          "time_ms": 40.918,
+          "r2": 0.9988,
+          "iterations": 469,
+          "min_ms": 32.7348,
+          "max_ms": 45.0204
+        },
+        {
+          "solver": "Normal Equation",
+          "time_ms": 6.2291,
+          "r2": 0.9989,
+          "iterations": 0,
+          "min_ms": 1.3589,
+          "max_ms": 16.2185
+        },
+        {
+          "solver": "SVD",
+          "time_ms": 1.4465,
+          "r2": 0.9989,
+          "iterations": 0,
+          "min_ms": 1.3347,
+          "max_ms": 1.4815
+        }
+      ],
+      "regularization": [
+        {
+          "lambda": 0.0,
+          "time_ms": 363.9329,
+          "r2": 0.9997,
+          "iterations": 547,
+          "min_ms": 243.8117,
+          "max_ms": 401.5248
+        },
+        {
+          "lambda": 0.001,
+          "time_ms": 392.5277,
+          "r2": 0.9997,
+          "iterations": 547,
+          "min_ms": 275.3074,
+          "max_ms": 450.261
+        },
+        {
+          "lambda": 0.01,
+          "time_ms": 362.9756,
+          "r2": 0.9997,
+          "iterations": 547,
+          "min_ms": 257.4157,
+          "max_ms": 417.5007
+        },
+        {
+          "lambda": 0.1,
+          "time_ms": 374.7784,
+          "r2": 0.9997,
+          "iterations": 547,
+          "min_ms": 261.7406,
+          "max_ms": 422.0334
+        },
+        {
+          "lambda": 1.0,
+          "time_ms": 364.7865,
+          "r2": 0.9997,
+          "iterations": 547,
+          "min_ms": 290.3743,
+          "max_ms": 456.4764
+        }
+      ]
+    },
+    "logistic": {
+      "sample_scaling": [
+        {
+          "samples": 100,
+          "time_ms": 1.3085,
+          "accuracy": 0.95,
+          "iters": 1000,
+          "min_ms": 1.2085,
+          "max_ms": 9.958
+        },
+        {
+          "samples": 1000,
+          "time_ms": 43.0538,
+          "accuracy": 0.93,
+          "iters": 1000,
+          "min_ms": 32.414,
+          "max_ms": 44.7059
+        },
+        {
+          "samples": 10000,
+          "time_ms": 961.4619,
+          "accuracy": 0.955,
+          "iters": 1000,
+          "min_ms": 919.0549,
+          "max_ms": 1041.6478
+        },
+        {
+          "samples": 50000,
+          "time_ms": 6279.7915,
+          "accuracy": 0.9503,
+          "iters": 1000,
+          "min_ms": 6159.45,
+          "max_ms": 6554.7894
+        },
+        {
+          "samples": 100000,
+          "time_ms": 12673.8651,
+          "accuracy": 0.9472,
+          "iters": 1000,
+          "min_ms": 12597.1547,
+          "max_ms": 14207.5691
+        }
+      ],
+      "feature_scaling": [
+        {
+          "features": 5,
+          "time_ms": 705.812,
+          "accuracy": 0.904,
+          "iters": 1000,
+          "min_ms": 680.2167,
+          "max_ms": 848.5592
+        },
+        {
+          "features": 10,
+          "time_ms": 910.4488,
+          "accuracy": 0.955,
+          "iters": 1000,
+          "min_ms": 831.7339,
+          "max_ms": 952.1255
+        },
+        {
+          "features": 50,
+          "time_ms": 1894.789,
+          "accuracy": 0.9645,
+          "iters": 1000,
+          "min_ms": 1561.9393,
+          "max_ms": 2056.7317
+        },
+        {
+          "features": 100,
+          "time_ms": 3517.7883,
+          "accuracy": 0.9655,
+          "iters": 1000,
+          "min_ms": 3358.0696,
+          "max_ms": 3564.3297
+        },
+        {
+          "features": 500,
+          "time_ms": 20730.9838,
+          "accuracy": 0.9315,
+          "iters": 1000,
+          "min_ms": 20267.0908,
+          "max_ms": 21334.9792
+        }
+      ],
+      "regularization": [
+        {
+          "lambda": 0.0,
+          "time_ms": 1676.9056,
+          "accuracy": 0.9645,
+          "iters": 1000,
+          "min_ms": 1649.1459,
+          "max_ms": 1708.6267
+        },
+        {
+          "lambda": 0.001,
+          "time_ms": 1651.0059,
+          "accuracy": 0.9645,
+          "iters": 1000,
+          "min_ms": 1601.3934,
+          "max_ms": 1889.3304
+        },
+        {
+          "lambda": 0.01,
+          "time_ms": 1740.1449,
+          "accuracy": 0.9645,
+          "iters": 1000,
+          "min_ms": 1554.1861,
+          "max_ms": 2296.6443
+        },
+        {
+          "lambda": 0.1,
+          "time_ms": 1765.4546,
+          "accuracy": 0.9645,
+          "iters": 1000,
+          "min_ms": 1589.051,
+          "max_ms": 1954.7481
+        },
+        {
+          "lambda": 1.0,
+          "time_ms": 1663.0752,
+          "accuracy": 0.9645,
+          "iters": 1000,
+          "min_ms": 1597.7864,
+          "max_ms": 1720.3905
+        }
+      ]
+    },
+    "neural": {
+      "sample_scaling": [
+        {
+          "samples": 100,
+          "time_ms": 16.6428,
+          "accuracy": 0.9,
+          "loss": 0.0008,
+          "baseline": 0.5,
+          "min_ms": 14.0939,
+          "max_ms": 21.5816
+        },
+        {
+          "samples": 500,
+          "time_ms": 117.3987,
+          "accuracy": 0.82,
+          "loss": 0.0005,
+          "baseline": 0.5,
+          "min_ms": 84.5458,
+          "max_ms": 139.9198
+        },
+        {
+          "samples": 1000,
+          "time_ms": 252.3166,
+          "accuracy": 0.865,
+          "loss": 0.0005,
+          "baseline": 0.515,
+          "min_ms": 216.8045,
+          "max_ms": 261.7377
+        },
+        {
+          "samples": 5000,
+          "time_ms": 1216.1911,
+          "accuracy": 0.886,
+          "loss": 0.0783,
+          "baseline": 0.504,
+          "min_ms": 1162.196,
+          "max_ms": 1296.4788
+        },
+        {
+          "samples": 10000,
+          "time_ms": 2241.7636,
+          "accuracy": 0.875,
+          "loss": 0.1449,
+          "baseline": 0.513,
+          "min_ms": 2194.7228,
+          "max_ms": 2709.5359
+        }
+      ],
+      "feature_scaling": [
+        {
+          "features": 5,
+          "time_ms": 2366.5311,
+          "accuracy": 0.876,
+          "loss": 0.1588,
+          "baseline": 0.504,
+          "min_ms": 2363.6891,
+          "max_ms": 2458.5844
+        },
+        {
+          "features": 10,
+          "time_ms": 2403.5004,
+          "accuracy": 0.864,
+          "loss": 0.04,
+          "baseline": 0.504,
+          "min_ms": 2259.3156,
+          "max_ms": 2438.0651
+        },
+        {
+          "features": 20,
+          "time_ms": 2335.4366,
+          "accuracy": 0.829,
+          "loss": 0.0845,
+          "baseline": 0.509,
+          "min_ms": 2178.478,
+          "max_ms": 2481.214
+        },
+        {
+          "features": 50,
+          "time_ms": 3402.6334,
+          "accuracy": 0.845,
+          "loss": 0.0936,
+          "baseline": 0.503,
+          "min_ms": 2758.1267,
+          "max_ms": 3913.2778
+        },
+        {
+          "features": 100,
+          "time_ms": 5583.0769,
+          "accuracy": 0.839,
+          "loss": 0.0043,
+          "baseline": 0.524,
+          "min_ms": 5551.9679,
+          "max_ms": 6143.0052
+        }
+      ],
+      "neuron_scaling": [
+        {
+          "arch": "10->16->1",
+          "time_ms": 178.869,
+          "accuracy": 0.901,
+          "params": 193,
+          "baseline": 0.504,
+          "min_ms": 137.7223,
+          "max_ms": 234.9423
+        },
+        {
+          "arch": "10->32->1",
+          "time_ms": 304.5205,
+          "accuracy": 0.899,
+          "params": 385,
+          "baseline": 0.504,
+          "min_ms": 291.9139,
+          "max_ms": 327.3369
+        },
+        {
+          "arch": "10->64->1",
+          "time_ms": 557.3612,
+          "accuracy": 0.904,
+          "params": 769,
+          "baseline": 0.504,
+          "min_ms": 449.538,
+          "max_ms": 579.1203
+        },
+        {
+          "arch": "10->128->1",
+          "time_ms": 930.1574,
+          "accuracy": 0.899,
+          "params": 1537,
+          "baseline": 0.504,
+          "min_ms": 923.328,
+          "max_ms": 1041.6301
+        },
+        {
+          "arch": "10->256->1",
+          "time_ms": 2070.7684,
+          "accuracy": 0.895,
+          "params": 3073,
+          "baseline": 0.504,
+          "min_ms": 1933.0024,
+          "max_ms": 2296.7022
+        }
+      ],
+      "optimizers": [
+        {
+          "optimizer": "SGD",
+          "time_ms": 538.1486,
+          "accuracy": 0.896,
+          "loss": 0.2543,
+          "baseline": 0.504,
+          "min_ms": 506.0492,
+          "max_ms": 558.1186
+        },
+        {
+          "optimizer": "Momentum",
+          "time_ms": 566.7005,
+          "accuracy": 0.893,
+          "loss": 0.1993,
+          "baseline": 0.504,
+          "min_ms": 486.4835,
+          "max_ms": 585.2377
+        },
+        {
+          "optimizer": "Adam",
+          "time_ms": 615.0156,
+          "accuracy": 0.902,
+          "loss": 0.1633,
+          "baseline": 0.504,
+          "min_ms": 590.3212,
+          "max_ms": 638.6142
+        },
+        {
+          "optimizer": "RMSprop",
+          "time_ms": 619.7507,
+          "accuracy": 0.893,
+          "loss": 0.1672,
+          "baseline": 0.504,
+          "min_ms": 561.9453,
+          "max_ms": 705.9639
+        },
+        {
+          "optimizer": "Adagrad",
+          "time_ms": 580.2271,
+          "accuracy": 0.906,
+          "loss": 0.2553,
+          "baseline": 0.504,
+          "min_ms": 519.8125,
+          "max_ms": 605.6827
+        }
+      ],
+      "regularizers": [
+        {
+          "regularizer": "None",
+          "time_ms": 591.0631,
+          "accuracy": 0.902,
+          "loss": 0.1633,
+          "baseline": 0.504,
+          "min_ms": 576.7576,
+          "max_ms": 625.8174
+        },
+        {
+          "regularizer": "L1",
+          "time_ms": 632.51,
+          "accuracy": 0.905,
+          "loss": 0.2589,
+          "baseline": 0.504,
+          "min_ms": 603.8372,
+          "max_ms": 666.5968
+        },
+        {
+          "regularizer": "L2",
+          "time_ms": 639.0607,
+          "accuracy": 0.901,
+          "loss": 0.234,
+          "baseline": 0.504,
+          "min_ms": 562.6849,
+          "max_ms": 801.9156
+        },
+        {
+          "regularizer": "ElasticNet",
+          "time_ms": 610.5832,
+          "accuracy": 0.907,
+          "loss": 0.2521,
+          "baseline": 0.504,
+          "min_ms": 586.0236,
+          "max_ms": 805.7923
+        }
+      ]
+    },
+    "decision_tree": {
+      "sample_scaling": [
+        {
+          "samples": 500,
+          "time_ms": 0.8769,
+          "accuracy": 0.78,
+          "baseline": 0.51,
+          "min_ms": 0.8532,
+          "max_ms": 1.0238
+        },
+        {
+          "samples": 1000,
+          "time_ms": 2.0291,
+          "accuracy": 0.815,
+          "baseline": 0.5,
+          "min_ms": 1.9942,
+          "max_ms": 2.0743
+        },
+        {
+          "samples": 5000,
+          "time_ms": 45.8873,
+          "accuracy": 0.824,
+          "baseline": 0.505,
+          "min_ms": 28.0485,
+          "max_ms": 52.1462
+        },
+        {
+          "samples": 10000,
+          "time_ms": 121.8113,
+          "accuracy": 0.8365,
+          "baseline": 0.501,
+          "min_ms": 107.994,
+          "max_ms": 151.8405
+        }
+      ],
+      "feature_scaling": [
+        {
+          "features": 5,
+          "time_ms": 28.7029,
+          "accuracy": 0.825,
+          "baseline": 0.518,
+          "min_ms": 20.4657,
+          "max_ms": 50.3964
+        },
+        {
+          "features": 10,
+          "time_ms": 68.3917,
+          "accuracy": 0.824,
+          "baseline": 0.505,
+          "min_ms": 49.2334,
+          "max_ms": 71.2311
+        },
+        {
+          "features": 20,
+          "time_ms": 110.4504,
+          "accuracy": 0.829,
+          "baseline": 0.504,
+          "min_ms": 108.6554,
+          "max_ms": 176.2813
+        },
+        {
+          "features": 50,
+          "time_ms": 350.128,
+          "accuracy": 0.81,
+          "baseline": 0.501,
+          "min_ms": 304.9135,
+          "max_ms": 358.3684
+        }
+      ],
+      "max_depth": [
+        {
+          "max_depth": 2,
+          "time_ms": 20.395,
+          "accuracy": 0.819,
+          "baseline": 0.505,
+          "min_ms": 18.9795,
+          "max_ms": 31.5425
+        },
+        {
+          "max_depth": 4,
+          "time_ms": 24.8013,
+          "accuracy": 0.818,
+          "baseline": 0.505,
+          "min_ms": 22.4852,
+          "max_ms": 30.5354
+        },
+        {
+          "max_depth": 6,
+          "time_ms": 43.9773,
+          "accuracy": 0.824,
+          "baseline": 0.505,
+          "min_ms": 24.5271,
+          "max_ms": 53.6547
+        },
+        {
+          "max_depth": 8,
+          "time_ms": 74.6184,
+          "accuracy": 0.848,
+          "baseline": 0.505,
+          "min_ms": 71.3078,
+          "max_ms": 76.643
+        }
+      ]
+    },
+    "sequences": {
+      "recurrent": [
+        {
+          "type": "SimpleRNN",
+          "time_ms": 53.258823,
+          "test_mse": 0.03529,
+          "baseline_mse": 0.152086,
+          "min_ms": 32.861732,
+          "max_ms": 73.609049
+        },
+        {
+          "type": "LSTM",
+          "time_ms": 218.226773,
+          "test_mse": 0.012483,
+          "baseline_mse": 0.152086,
+          "min_ms": 211.734479,
+          "max_ms": 228.499969
+        },
+        {
+          "type": "GRU",
+          "time_ms": 122.595652,
+          "test_mse": 0.009999,
+          "baseline_mse": 0.152086,
+          "min_ms": 91.903722,
+          "max_ms": 148.675347
+        }
+      ],
+      "checkpoint": [
+        {
+          "operation": "Save",
+          "time_ms": 0.036807,
+          "bytes": 15763,
+          "min_ms": 0.035658,
+          "max_ms": 0.039849
+        },
+        {
+          "operation": "Load",
+          "time_ms": 30.369481,
+          "bytes": 15763,
+          "min_ms": 26.954356,
+          "max_ms": 33.866805
+        }
+      ]
+    }
+  }
+}

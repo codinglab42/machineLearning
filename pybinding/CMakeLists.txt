@@ -29,6 +29,7 @@ set(BINDING_SOURCES
     bindings/models/estimator.cpp
     bindings/models/linear_regression.cpp
     bindings/models/logistic_regression.cpp
+    bindings/models/decision_tree_classifier.cpp
     bindings/models/neural_network.cpp
     
     # Layers

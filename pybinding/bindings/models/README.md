@@ -11,6 +11,7 @@ bindings/models/
 ├── estimator.h/cpp # Base Estimator class
 ├── linear_regression.h/cpp # LinearRegression model
 ├── logistic_regression.h/cpp # LogisticRegression model
+├── decision_tree_classifier.h/cpp # DecisionTreeClassifier model
 └── neural_network.h/cpp # NeuralNetwork model
 
 
@@ -120,7 +121,25 @@ Properties:
 @cost_history     # History of cost values
 @accuracy_history # History of accuracy values
 
-4. NeuralNetwork
+4. DecisionTreeClassifier
+
+Decision tree classifier for binary and multiclass tasks with numeric features.
+Class labels must be finite numeric values. `classes_` contains the distinct
+labels in ascending order and defines the columns returned by `predict_proba`.
+
+Constructor:
+
+```python
+DecisionTreeClassifier(max_depth=-1, min_samples_split=2, min_samples_leaf=1)
+```
+
+`max_depth=-1` allows unrestricted growth; `max_depth=0` creates a single-leaf
+tree. `predict` returns class labels, `predict_proba` returns a matrix with
+shape `(n_samples, n_classes)`, and `score` returns accuracy. Feature values
+must be finite. Categorical features and missing values are not supported.
+Unfitted models can be saved and loaded with their constructor parameters.
+
+5. NeuralNetwork
 
 Flexible neural network with multiple layer types.
 
@@ -472,6 +491,7 @@ Model	Version	Notes
 Estimator	1	Base class
 LinearRegression	1	Supports 3 solvers
 LogisticRegression	1	With L2 regularization
+DecisionTreeClassifier	1	Binary and multiclass classification
 NeuralNetwork	2	Full layer support
 Troubleshooting
 Issue	Solution

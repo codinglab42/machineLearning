@@ -60,6 +60,7 @@ add_ml_test(test_robustness_and_exceptions unit/utils/test_robustness_and_except
 # Test per i Models
 add_ml_test(test_linear_regression_model unit/models/test_linear_regression_model.cpp)
 add_ml_test(test_logistic_regression_model unit/models/test_logistic_regression_model.cpp)
+add_ml_test(test_decision_tree_classifier unit/models/test_decision_tree_classifier.cpp)
 add_ml_test(test_neural_network_model unit/models/test_neural_network_model.cpp)
 add_ml_test(test_neural_network_serialization unit/models/test_neural_network_serialization.cpp)
 add_ml_test(test_neural_network_all_layers_serialization unit/models/test_neural_network_all_layers_serialization.cpp)

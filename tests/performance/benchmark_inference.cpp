@@ -8,6 +8,7 @@
 #include <vector>
 #include "models/linear_regression.h"
 #include "models/logistic_regression.h"
+#include "models/decision_tree_classifier.h"
 #include "models/neural_network.h"
 
 using namespace models;
@@ -89,6 +90,12 @@ int main() {
     LogisticRegression logistic(0.01, 1000, 0.001, 1e-4, false);
     logistic.fit(train10.x, train10.classification);
     measure("Logistic", 1024, 50, [&]() { return logistic.predict(test10.x)(0); });
+
+    DecisionTreeClassifier tree(6, 2, 5);
+    tree.fit(train10.x, train10.classification);
+    measure("DecisionTree", 1024, 50, [&]() {
+        return tree.predict_proba(test10.x)(0, 1);
+    });
 
     NeuralNetwork mlp({10, 32, 16, 1}, "relu", "sigmoid", OptimizerType::ADAM, 0.01);
     mlp.set_loss_function("binary_crossentropy");

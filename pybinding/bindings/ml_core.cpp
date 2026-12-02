@@ -10,6 +10,7 @@
 #include "models/estimator.h"
 #include "models/linear_regression.h"
 #include "models/logistic_regression.h"
+#include "models/decision_tree_classifier.h"
 #include "models/neural_network.h"
 
 // Layers
@@ -75,6 +76,7 @@ PYBIND11_MODULE(ml_core, m) {
     bind_estimator(m);
     bind_linear_regression(m);
     bind_logistic_regression(m);
+    bind_decision_tree_classifier(m);
     bind_neural_network(m);
     
     // ========================================================================

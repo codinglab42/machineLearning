@@ -49,6 +49,16 @@ target_compile_options(benchmark_neural PRIVATE -O3 -march=native)
 # Aggiungi come test (opzionale)
 add_test(NAME benchmark_neural COMMAND benchmark_neural)
 
+add_executable(benchmark_decision_tree benchmark_decision_tree.cpp)
+target_link_libraries(benchmark_decision_tree PRIVATE ML::Library pthread)
+target_compile_options(benchmark_decision_tree PRIVATE -O3 -march=native)
+add_test(NAME benchmark_decision_tree COMMAND benchmark_decision_tree)
+
+add_executable(benchmark_classifier_comparison benchmark_classifier_comparison.cpp)
+target_link_libraries(benchmark_classifier_comparison PRIVATE ML::Library pthread)
+target_compile_options(benchmark_classifier_comparison PRIVATE -O3 -march=native)
+add_test(NAME benchmark_classifier_comparison COMMAND benchmark_classifier_comparison)
+
 add_executable(benchmark_sequences benchmark_sequences.cpp)
 target_link_libraries(benchmark_sequences PRIVATE ML::Library pthread)
 target_compile_options(benchmark_sequences PRIVATE -O3 -march=native)
@@ -59,5 +69,5 @@ target_link_libraries(benchmark_inference PRIVATE ML::Library pthread)
 target_compile_options(benchmark_inference PRIVATE -O3 -march=native)
 add_test(NAME benchmark_inference COMMAND benchmark_inference)
 
-set_tests_properties(benchmark_linear benchmark_logistic benchmark_neural benchmark_sequences benchmark_inference
+set_tests_properties(benchmark_linear benchmark_logistic benchmark_neural benchmark_decision_tree benchmark_classifier_comparison benchmark_sequences benchmark_inference
     PROPERTIES LABELS "performance")
