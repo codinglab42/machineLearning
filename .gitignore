@@ -1,5 +1,6 @@
 # Build and compiled artifacts
 /build/
+/build-dev/
 /dist/
 /*.so
 /*.pyd

@@ -130,16 +130,91 @@ labels in ascending order and defines the columns returned by `predict_proba`.
 Constructor:
 
 ```python
-DecisionTreeClassifier(max_depth=-1, min_samples_split=2, min_samples_leaf=1)
+DecisionTreeClassifier(max_depth=-1, min_samples_split=2, min_samples_leaf=1,
+                       categorical_features=[], criterion="gini", ccp_alpha=0.0,
+                       min_impurity_decrease=0.0, max_features=None,
+                       random_state=0, class_weight=None, max_leaf_nodes=None,
+                       group_categories=False)
 ```
 
 `max_depth=-1` allows unrestricted growth; `max_depth=0` creates a single-leaf
 tree. `predict` returns class labels, `predict_proba` returns a matrix with
 shape `(n_samples, n_classes)`, and `score` returns accuracy. Feature values
-must be finite. Categorical features and missing values are not supported.
+must not be infinite. `NaN` is treated as a missing value: during `fit` each
+split sends missing values to the side that gives the best impurity gain, and
+during prediction they follow that side (or the larger branch when the feature
+had no missing values while training). `categorical_features` lists the column
+indices holding integer category codes (`NaN` allowed); each split on such a
+column isolates one category (`code == c` goes left, everything else, including
+categories unseen during training, goes right). Text categories must be encoded
+as integers beforehand. With `group_categories=True`, each candidate
+categorical feature is split using an exhaustive search over groups of its
+observed categories; an error is raised if a feature being evaluated at a node
+has more than 10 distinct non-NaN categories. Unseen categories go right.
+
+`fit(X, y, sample_weight=None)` accepts one finite, non-negative weight per
+sample (positive sum). Weights drive the impurity computation and the leaf
+probabilities; `min_samples_split` and `min_samples_leaf` still count samples.
+`class_weight=None`, `"balanced"`, or a dictionary mapping each observed class
+to a finite non-negative weight controls class weighting. Balanced weights are
+`n_samples / (n_classes * class_count)` and are multiplied by `sample_weight`.
+An explicit dictionary must be nonempty and include every class in `y`; the
+effective weights must have a positive sum. The option is preserved when saving
+a model.
+`feature_importances_` returns the weighted impurity decrease per feature,
+normalized to sum to 1 (all zeros for a tree without splits). Models saved by
+older library versions do not store it and raise an error on access.
+Model files written for trees with missing-value routing cannot be read by
+older versions of the library.
+`criterion="gini"|"entropy"` selects the impurity measure. `ccp_alpha` (>= 0,
+default 0) enables minimal cost-complexity pruning: subtrees whose impurity
+reduction per removed leaf does not exceed `ccp_alpha` are collapsed.
+`min_impurity_decrease` (>= 0) discards splits whose weighted impurity decrease,
+relative to the total weight, is below the threshold. `max_features` (int >= 1
+or `None` for all) evaluates a random subset of features at every node;
+`random_state` seeds that draw, so fits are reproducible. The properties
+`criterion`, `ccp_alpha`, `min_impurity_decrease`, `max_features`,
+`random_state` and `node_count` are read-only. `max_leaf_nodes=None` allows
+unlimited leaves; an integer >= 2 grows the tree best-first, expanding the
+eligible leaf with the greatest weighted impurity decrease until the limit is
+reached. When `max_features` is set, features are drawn in this best-first
+order. Pruning can subsequently reduce the number of leaves.
+`decision_path(X)` returns a dense integer matrix of shape
+`(n_samples, node_count)`, with 1 for each node visited by a sample, including
+the root and leaf. `export_text()` describes the nodes, split conditions,
+missing-value routing and leaf class probabilities; its node IDs correspond to
+the columns of `decision_path`. Both methods also work on loaded models.
+`cost_complexity_pruning_path(X, y, sample_weight=None)` returns a dictionary
+with NumPy arrays `ccp_alphas` and `impurities`. It fits a temporary tree using
+the current growth and weighting options but `ccp_alpha=0`, then successively
+prunes the weakest link; impurities are the sums of weighted leaf impurities
+divided by the total effective weight. The original model is not modified.
+Positive returned thresholds can be used as `ccp_alpha` to include the
+corresponding pruning step; thresholds are compared at double precision.
+`ccp_alpha=0` leaves the grown tree unpruned.
 Unfitted models can be saved and loaded with their constructor parameters.
 
-5. NeuralNetwork
+5. DecisionTreeRegressor
+
+```python
+DecisionTreeRegressor(max_depth=-1, min_samples_split=2, min_samples_leaf=1,
+                      categorical_features=[], criterion="squared_error",
+                      ccp_alpha=0.0, min_impurity_decrease=0.0,
+                      max_features=None, random_state=0, max_leaf_nodes=None,
+                      group_categories=False)
+```
+
+Predicts continuous finite targets using weighted means at leaves and weighted
+squared error for split selection and pruning. `fit(X, y, sample_weight=None)`
+accepts finite non-negative weights with positive total. The growth parameters,
+missing values, categorical splits (including optional grouped categories),
+feature importances, `decision_path`, `export_text`, and
+`cost_complexity_pruning_path` have the same semantics as the classifier.
+`score` returns R²: for constant targets it returns 1 for perfect predictions
+and 0 otherwise; with fewer than two samples it returns NaN. Models support
+`save` and `load`.
+
+6. NeuralNetwork
 
 Flexible neural network with multiple layer types.
 

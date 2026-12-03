@@ -36,6 +36,9 @@ VERBOSE="OFF"
 DIAGNOSTICS="OFF"
 BUILD_TYPE="Release"
 ENABLE_SANITIZER="OFF" # Var separata per non sovrascrivere BUILD_TYPE
+DEV_BUILD="OFF"
+BUILD_SHARED="ON"
+BUILD_DIR_NAME="build"
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -67,6 +70,14 @@ while [[ $# -gt 0 ]]; do
             BUILD_TYPE="Debug"
             shift
             ;;
+        --dev)
+            DEV_BUILD="ON"
+            shift
+            ;;
+        --no-shared)
+            BUILD_SHARED="OFF"
+            shift
+            ;;
         --sanitize)
             ENABLE_SANITIZER="ON" # Attiva il flag senza toccare BUILD_TYPE
             shift
@@ -81,6 +92,8 @@ while [[ $# -gt 0 ]]; do
             echo "  --verbose            Verbose output"
             echo "  --diagnostics        Enable extra CMake configure diagnostics"
             echo "  --debug              Build with debug symbols"
+            echo "  --dev                Fast dev build in build-dev/ (-O1, static lib only, no install)"
+            echo "  --no-shared          Do not build/install the shared library"
             echo "  --sanitize           Build with AddressSanitizer and UBSan"
             echo "  -h, --help           Show this help"
             exit 0
@@ -99,13 +112,19 @@ done
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+if [[ "$DEV_BUILD" == "ON" ]]; then
+    BUILD_DIR_NAME="build-dev"
+    BUILD_SHARED="OFF"
+fi
+BUILD_DIR="$PROJECT_ROOT/$BUILD_DIR_NAME"
+
 if [[ "$CLEAN_BUILD" == "ON" ]]; then
     echo -e "${YELLOW}Pulizia directory build...${NC}"
-    rm -rf "$PROJECT_ROOT/build"
+    rm -rf "$BUILD_DIR"
 fi
 
-mkdir -p "$PROJECT_ROOT/build"
-cd "$PROJECT_ROOT/build"
+mkdir -p "$BUILD_DIR"
+cd "$BUILD_DIR"
 
 # ============================================================================
 # 4. CONFIGURAZIONE CMAKE
@@ -113,7 +132,7 @@ cd "$PROJECT_ROOT/build"
 
 echo -e "\n${BLUE}CONFIGURAZIONE CMAKE...${NC}"
 
-CONFIGURE_LOG="$PROJECT_ROOT/build/cmake-configure.log"
+CONFIGURE_LOG="$BUILD_DIR/cmake-configure.log"
 CMAKE_ARGS=(
     -DCMAKE_BUILD_TYPE="$BUILD_TYPE"
     -DENABLE_SANITIZER="$ENABLE_SANITIZER"
@@ -122,7 +141,27 @@ CMAKE_ARGS=(
     -DBUILD_TESTS=ON
     -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
     -DCMAKE_INSTALL_PREFIX="$INSTALL_DIR"
+    -DBUILD_SHARED_LIBRARY="$BUILD_SHARED"
+    -DML_DEV_BUILD="$DEV_BUILD"
 )
+
+# Acceleratori opzionali, usati solo se installati
+if command -v ccache >/dev/null 2>&1; then
+    # pch_defines/time_macros servono per usare ccache insieme ai precompiled header
+    export CCACHE_SLOPPINESS="${CCACHE_SLOPPINESS:-pch_defines,time_macros}"
+    CMAKE_ARGS+=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+    echo -e "${YELLOW}ccache:${NC} attivo"
+fi
+if command -v mold >/dev/null 2>&1; then
+    CMAKE_ARGS+=(-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=mold
+                 -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=mold
+                 -DCMAKE_MODULE_LINKER_FLAGS=-fuse-ld=mold)
+    echo -e "${YELLOW}mold:${NC} attivo"
+fi
+
+if [[ "$DEV_BUILD" == "ON" ]]; then
+    CMAKE_ARGS+=(-DBUILD_EXAMPLES=OFF)
+fi
 
 if [[ "$VERBOSE" == "ON" ]]; then
     CMAKE_ARGS+=(-DCMAKE_VERBOSE_MAKEFILE=ON)
@@ -140,7 +179,7 @@ else
     CONFIGURE_STATUS=$?
     echo -e "${RED}❌ CMake configuration failed (exit $CONFIGURE_STATUS).${NC}" >&2
     echo -e "${YELLOW}Full CMake output:${NC} $CONFIGURE_LOG" >&2
-    CMAKE_INTERNAL_LOG="$PROJECT_ROOT/build/CMakeFiles/CMakeConfigureLog.yaml"
+    CMAKE_INTERNAL_LOG="$BUILD_DIR/CMakeFiles/CMakeConfigureLog.yaml"
     if [[ -f "$CMAKE_INTERNAL_LOG" ]]; then
         echo -e "${YELLOW}Recent CMake checks from:${NC} $CMAKE_INTERNAL_LOG" >&2
         tail -n 80 "$CMAKE_INTERNAL_LOG" >&2
@@ -235,8 +274,12 @@ fi
 # 8. INSTALLAZIONE
 # ============================================================================
 
-echo -e "\n${BLUE}INSTALLAZIONE...${NC}"
-make install
+if [[ "$DEV_BUILD" == "ON" ]]; then
+    echo -e "\n${YELLOW}Build di sviluppo: installazione saltata.${NC}"
+else
+    echo -e "\n${BLUE}INSTALLAZIONE...${NC}"
+    make install
+fi
 
 # ============================================================================
 # 9. SUMMARY
@@ -247,18 +290,18 @@ echo -e "${GREEN}✅ BUILD COMPLETATA!${NC}"
 echo -e "${BLUE}==========================================${NC}"
 echo -e ""
 echo -e "${YELLOW}📦 Progetti generati:${NC}"
-echo -e "  - Librerie C++: ${GREEN}build/lib/${NC}"
-echo -e "  - Modulo Python: ${GREEN}build/ml_core/${NC}"
-echo -e "  - Eseguibili test: ${GREEN}build/bin/${NC}"
+echo -e "  - Librerie C++: ${GREEN}${BUILD_DIR_NAME}/lib/${NC}"
+echo -e "  - Modulo Python: ${GREEN}${BUILD_DIR_NAME}/ml_core/${NC}"
+echo -e "  - Eseguibili test: ${GREEN}${BUILD_DIR_NAME}/bin/${NC}"
 echo -e ""
 echo -e "${YELLOW}🧪 Per eseguire i test C++:${NC}"
-echo -e "  ${GREEN}cd build && ctest --output-on-failure${NC}"
+echo -e "  ${GREEN}cd ${BUILD_DIR_NAME} && ctest --output-on-failure${NC}"
 echo -e ""
 echo -e "${YELLOW}🐍 Per testare il modulo Python:${NC}"
-echo -e "  ${GREEN}cd build && python3 -c 'import ml_core; print(ml_core.__version__)'${NC}"
+echo -e "  ${GREEN}cd ${BUILD_DIR_NAME} && python3 -c 'import ml_core; print(ml_core.__version__)'${NC}"
 echo -e ""
 echo -e "${YELLOW}📦 Per installare il pacchetto Python:${NC}"
-echo -e "  ${GREEN}cd build && make install${NC}"
+echo -e "  ${GREEN}cd ${BUILD_DIR_NAME} && make install${NC}"
 echo -e "  ${GREEN}# Oppure: pip install -e .${NC} (se hai un setup.py)"
 echo -e ""
 echo -e "${BLUE}==========================================${NC}"

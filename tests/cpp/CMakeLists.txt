@@ -16,6 +16,17 @@ function(add_ml_test TEST_NAME SOURCES)
             GTest::gtest
             GTest::gmock
     )
+
+    # Tutti i test hanno gli stessi flag: il primo costruisce il PCH, gli altri lo riusano
+    if(USE_PCH)
+        get_property(ML_TEST_PCH_OWNER GLOBAL PROPERTY ML_TEST_PCH_OWNER)
+        if(ML_TEST_PCH_OWNER)
+            target_precompile_headers(${TEST_NAME} REUSE_FROM ${ML_TEST_PCH_OWNER})
+        else()
+            target_precompile_headers(${TEST_NAME} PRIVATE <gtest/gtest.h> <Eigen/Dense>)
+            set_property(GLOBAL PROPERTY ML_TEST_PCH_OWNER ${TEST_NAME})
+        endif()
+    endif()
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
 endfunction()
 
@@ -61,6 +72,7 @@ add_ml_test(test_robustness_and_exceptions unit/utils/test_robustness_and_except
 add_ml_test(test_linear_regression_model unit/models/test_linear_regression_model.cpp)
 add_ml_test(test_logistic_regression_model unit/models/test_logistic_regression_model.cpp)
 add_ml_test(test_decision_tree_classifier unit/models/test_decision_tree_classifier.cpp)
+add_ml_test(test_decision_tree_regressor unit/models/test_decision_tree_regressor.cpp)
 add_ml_test(test_neural_network_model unit/models/test_neural_network_model.cpp)
 add_ml_test(test_neural_network_serialization unit/models/test_neural_network_serialization.cpp)
 add_ml_test(test_neural_network_all_layers_serialization unit/models/test_neural_network_all_layers_serialization.cpp)

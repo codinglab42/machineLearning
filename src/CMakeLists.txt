@@ -12,6 +12,7 @@ set(ML_LIBRARY_SOURCES
     models/linear_regression.cpp
     models/logistic_regression.cpp
     models/decision_tree_classifier.cpp
+    models/decision_tree_regressor.cpp
     models/neural_network.cpp
     
     # Layers
@@ -96,7 +97,12 @@ target_compile_definitions(ml_library_static PUBLIC EIGEN_MPL2_ONLY)
 # ============================================================================
 # 4. LIBRERIA DINAMICA
 # ============================================================================
-add_library(ml_library_shared SHARED ${ML_LIBRARY_SOURCES})
+# Se non richiesta resta definita ma fuori da "all": si compila solo su richiesta
+if(BUILD_SHARED_LIBRARY)
+    add_library(ml_library_shared SHARED ${ML_LIBRARY_SOURCES})
+else()
+    add_library(ml_library_shared SHARED EXCLUDE_FROM_ALL ${ML_LIBRARY_SOURCES})
+endif()
 
 target_include_directories(ml_library_shared
     PUBLIC ${PUBLIC_INCLUDE_DIRS}
@@ -150,9 +156,21 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(ml_library_static PRIVATE -O0 -g -DDEBUG)
         target_compile_options(ml_library_shared PRIVATE -O0 -g -DDEBUG)
     else()
-        target_compile_options(ml_library_static PRIVATE -O3 -DNDEBUG)
-        target_compile_options(ml_library_shared PRIVATE -O3 -DNDEBUG)
+        if(ML_DEV_BUILD)
+            set(ML_OPT_LEVEL -O1)
+        else()
+            set(ML_OPT_LEVEL -O3)
+        endif()
+        target_compile_options(ml_library_static PRIVATE ${ML_OPT_LEVEL} -DNDEBUG)
+        target_compile_options(ml_library_shared PRIVATE ${ML_OPT_LEVEL} -DNDEBUG)
     endif()
+endif()
+
+# Eigen/Dense è incluso da quasi tutti i sorgenti: lo si precompila una volta
+# per target (statica e condivisa hanno flag diversi e non possono condividerlo)
+if(USE_PCH)
+    target_precompile_headers(ml_library_static PRIVATE <Eigen/Dense>)
+    target_precompile_headers(ml_library_shared PRIVATE <Eigen/Dense>)
 endif()
 
 # ============================================================================
@@ -196,7 +214,11 @@ endif()
 # ============================================================================
 # 7. INSTALLAZIONE
 # ============================================================================
-install(TARGETS ml_library_static ml_library_shared
+set(ML_INSTALL_TARGETS ml_library_static)
+if(BUILD_SHARED_LIBRARY)
+    list(APPEND ML_INSTALL_TARGETS ml_library_shared)
+endif()
+install(TARGETS ${ML_INSTALL_TARGETS}
     ARCHIVE DESTINATION lib
     LIBRARY DESTINATION lib
     RUNTIME DESTINATION bin

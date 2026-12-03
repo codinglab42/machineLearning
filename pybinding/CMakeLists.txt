@@ -30,6 +30,7 @@ set(BINDING_SOURCES
     bindings/models/linear_regression.cpp
     bindings/models/logistic_regression.cpp
     bindings/models/decision_tree_classifier.cpp
+    bindings/models/decision_tree_regressor.cpp
     bindings/models/neural_network.cpp
     
     # Layers
@@ -81,7 +82,12 @@ set(BINDING_SOURCES
 # CREATE PYTHON MODULE
 # ============================================================================
 
-pybind11_add_module(ml_core ${BINDING_SOURCES})
+# NO_EXTRAS salta LTO e strip, che rallentano molto il link
+if(ML_DEV_BUILD)
+    pybind11_add_module(ml_core NO_EXTRAS ${BINDING_SOURCES})
+else()
+    pybind11_add_module(ml_core ${BINDING_SOURCES})
+endif()
 
 # ============================================================================
 # LINK LIBRARIES
@@ -104,6 +110,18 @@ target_include_directories(ml_core PRIVATE
     ${Python3_INCLUDE_DIRS}
     ${pybind11_INCLUDE_DIRS}
 )
+
+# ============================================================================
+# PRECOMPILED HEADERS
+# ============================================================================
+
+if(USE_PCH)
+    target_precompile_headers(ml_core PRIVATE
+        <pybind11/pybind11.h>
+        <pybind11/eigen.h>
+        <pybind11/stl.h>
+    )
+endif()
 
 # ============================================================================
 # COMPILE OPTIONS

@@ -5,7 +5,9 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 BUILD_ROOT = PROJECT_ROOT / "build"
+DEV_BUILD_ROOT = PROJECT_ROOT / "build-dev"
 EXTENSION_DIRECTORIES = [
+    DEV_BUILD_ROOT / "lib",
     BUILD_ROOT / "lib",
     BUILD_ROOT / "pybinding",
     *BUILD_ROOT.glob("lib.*"),
