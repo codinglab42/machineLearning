@@ -114,8 +114,10 @@ Classification averages the trees' class probabilities; regression averages
 their predictions. Both expose normalized `feature_importances_`, support sample weights, and can
 be saved and loaded. Set `n_jobs` to a positive worker count to train trees in
 parallel, or to `-1` to use the available hardware threads; the default `1`
-keeps training sequential. With bootstrap enabled, `oob_score=True` exposes
-out-of-bag predictions and an accuracy (classifier) or R² (regressor) estimate.
+keeps training sequential. Each parallel worker materializes its own bootstrap
+sample, so peak memory can grow with `n_jobs`; use an explicit worker count for
+large datasets. With bootstrap enabled, `oob_score=True` exposes out-of-bag
+predictions and an accuracy (classifier) or R² (regressor) estimate.
 Rows without any out-of-bag votes have `NaN` predictions; the score is `NaN`
 when no usable estimate can be calculated. OOB estimates require
 `bootstrap=True`.

@@ -136,6 +136,39 @@ class TestRandomForestClassifier(unittest.TestCase):
         self.assertTrue(np.isnan(restored.oob_score_))
         self.assertTrue(np.isnan(restored.oob_prediction_[0]))
 
+    def test_oob_partial_coverage_with_single_tree(self) -> None:
+        X = np.arange(128.0).reshape(64, 2)
+        y = np.where(X[:, 0] < 64, 0.0, 1.0)
+        model = ml.RandomForestClassifier(
+            n_estimators=1,
+            sample_ratio=0.25,
+            random_state=53,
+            oob_score=True,
+        )
+        model.fit(X, y)
+
+        probabilities = model.oob_decision_function_
+        covered = np.isfinite(model.oob_prediction_)
+        self.assertGreater(np.count_nonzero(covered), 0)
+        self.assertLess(np.count_nonzero(covered), y.size)
+        self.assertTrue(np.all(np.isfinite(probabilities[covered])))
+        self.assertTrue(np.all(np.isnan(probabilities[~covered])))
+
+    def test_rare_positive_sample_weights_with_small_bootstrap_ratio(self) -> None:
+        rows = 256
+        X = np.arange(rows, dtype=float).reshape(-1, 1)
+        y = np.where(X[:, 0] == rows - 1, 1.0, 0.0)
+        sample_weight = np.zeros(rows)
+        sample_weight[-1] = 1.0
+        model = ml.RandomForestClassifier(
+            n_estimators=5,
+            sample_ratio=1.0 / rows,
+            random_state=61,
+        )
+        model.fit(X, y, sample_weight=sample_weight)
+
+        np.testing.assert_array_equal(model.predict(X), np.ones(rows))
+
 
 class TestRandomForestRegressor(unittest.TestCase):
     def test_fit_predict_score_and_serialization(self) -> None:
@@ -197,6 +230,38 @@ class TestRandomForestRegressor(unittest.TestCase):
 
         self.assertTrue(np.isnan(model.oob_prediction_[0]))
         self.assertTrue(np.isnan(model.oob_score_))
+
+    def test_oob_partial_coverage_with_single_tree(self) -> None:
+        X = np.arange(64.0).reshape(-1, 1)
+        y = X[:, 0] ** 2
+        model = ml.RandomForestRegressor(
+            n_estimators=1,
+            sample_ratio=0.25,
+            random_state=53,
+            oob_score=True,
+        )
+        model.fit(X, y)
+
+        covered = np.isfinite(model.oob_prediction_)
+        self.assertGreater(np.count_nonzero(covered), 0)
+        self.assertLess(np.count_nonzero(covered), y.size)
+        self.assertTrue(np.all(np.isnan(model.oob_prediction_[~covered])))
+        self.assertTrue(np.isfinite(model.oob_score_))
+
+    def test_rare_positive_sample_weights_with_small_bootstrap_ratio(self) -> None:
+        rows = 256
+        X = np.arange(rows, dtype=float).reshape(-1, 1)
+        y = X[:, 0]
+        sample_weight = np.zeros(rows)
+        sample_weight[-1] = 1.0
+        model = ml.RandomForestRegressor(
+            n_estimators=5,
+            sample_ratio=1.0 / rows,
+            random_state=61,
+        )
+        model.fit(X, y, sample_weight=sample_weight)
+
+        np.testing.assert_array_equal(model.predict(X), np.full(rows, rows - 1))
 
 
 if __name__ == "__main__":

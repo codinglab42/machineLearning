@@ -1,9 +1,11 @@
 #include <gtest/gtest.h>
 
 #include "models/random_forest_classifier.h"
+#include "models/random_forest_common.h"
 #include "models/random_forest_regressor.h"
 
 #include <cmath>
+#include <random>
 #include <sstream>
 
 TEST(RandomForestClassifier, AggregatesProbabilitiesAndSerializes) {
@@ -116,4 +118,19 @@ TEST(RandomForest, OobRequiresBootstrap) {
             10, -1, 2, 1, {}, models::SplitCriterion::Gini, 0.0, 0.0, 0, 0,
             {}, false, 0, false, false, 1.0, 1, true),
         ml_exception::InvalidParameterException);
+}
+
+TEST(RandomForestCommon, ConditionalBootstrapHandlesRarePositiveWeights) {
+    std::vector<bool> positive_rows(100000, false);
+    positive_rows.back() = true;
+    const std::vector<std::size_t> minority_rows{positive_rows.size() - 1};
+    std::mt19937_64 rng(42);
+
+    for (int draw = 0; draw < 10; ++draw) {
+        const auto indices =
+            models::detail::random_forest_conditional_bootstrap_indices(
+                positive_rows, 1, 1, minority_rows, true, rng);
+        ASSERT_EQ(indices.size(), 1);
+        EXPECT_EQ(indices.front(), positive_rows.size() - 1);
+    }
 }

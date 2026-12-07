@@ -32,6 +32,58 @@ inline std::vector<std::size_t> random_forest_bootstrap_indices(
     return indices;
 }
 
+inline std::vector<std::size_t> random_forest_conditional_bootstrap_indices(
+    const std::vector<bool>& positive_rows, std::size_t positive_count,
+    std::size_t sample_count, const std::vector<std::size_t>& minority_rows,
+    bool minority_is_positive, std::mt19937_64& rng) {
+    const std::size_t population = positive_rows.size();
+    const long double positive_probability =
+        static_cast<long double>(positive_count) /
+        static_cast<long double>(population);
+    const long double log_failure = std::log1p(-positive_probability);
+    const long double success_probability =
+        -std::expm1(static_cast<long double>(sample_count) * log_failure);
+    std::uniform_real_distribution<long double> unit_distribution(0.0L, 1.0L);
+    const long double first_positive_position =
+        std::log1p(-unit_distribution(rng) * success_probability) / log_failure;
+
+    std::size_t first_positive = 0;
+    if (first_positive_position >= static_cast<long double>(sample_count)) {
+        first_positive = sample_count - 1;
+    } else if (first_positive_position > 1.0L) {
+        first_positive = static_cast<std::size_t>(
+            std::ceil(first_positive_position) - 1.0L);
+    }
+
+    std::uniform_int_distribution<std::size_t> population_distribution(
+        0, population - 1);
+    std::uniform_int_distribution<std::size_t> minority_distribution(
+        0, minority_rows.size() - 1);
+    auto draw_row = [&](bool positive) {
+        if (positive == minority_is_positive) {
+            return minority_rows[minority_distribution(rng)];
+        }
+        std::size_t row = 0;
+        do {
+            row = population_distribution(rng);
+        } while (positive_rows[row] != positive);
+        return row;
+    };
+
+    std::vector<std::size_t> indices(sample_count);
+    for (std::size_t index = 0; index < first_positive; ++index) {
+        indices[index] = draw_row(false);
+    }
+    indices[first_positive] = draw_row(true);
+
+    std::bernoulli_distribution positive_distribution(
+        static_cast<double>(positive_probability));
+    for (std::size_t index = first_positive + 1; index < sample_count; ++index) {
+        indices[index] = draw_row(positive_distribution(rng));
+    }
+    return indices;
+}
+
 inline std::size_t random_forest_max_features(std::size_t requested,
                                               std::size_t feature_count,
                                               bool classifier) {

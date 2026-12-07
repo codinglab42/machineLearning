@@ -135,6 +135,7 @@ void RandomForestClassifier::fit(const Eigen::MatrixXd& X,
                          sorted_classes.end());
     std::vector<bool> positive_effective_weight(static_cast<std::size_t>(y.size()));
     bool has_positive_effective_weight = false;
+    std::size_t positive_effective_count = 0;
     for (Eigen::Index row = 0; row < y.size(); ++row) {
         double class_multiplier = 1.0;
         if (!class_weight_.empty()) {
@@ -145,6 +146,8 @@ void RandomForestClassifier::fit(const Eigen::MatrixXd& X,
         }
         positive_effective_weight[static_cast<std::size_t>(row)] =
             sample_weight(row) > 0.0 && class_multiplier > 0.0;
+        positive_effective_count +=
+            positive_effective_weight[static_cast<std::size_t>(row)] ? 1 : 0;
         has_positive_effective_weight =
             has_positive_effective_weight ||
             positive_effective_weight[static_cast<std::size_t>(row)];
@@ -152,6 +155,20 @@ void RandomForestClassifier::fit(const Eigen::MatrixXd& X,
     ML_CHECK_PARAM(has_positive_effective_weight, "sample_weight",
                    "effective sample weights must have a positive sum",
                    get_model_type());
+    const bool minority_is_positive =
+        positive_effective_count <=
+        static_cast<std::size_t>(y.size()) - positive_effective_count;
+    std::vector<std::size_t> minority_rows;
+    if (positive_effective_count < static_cast<std::size_t>(y.size())) {
+        minority_rows.reserve(std::min(
+            positive_effective_count,
+            static_cast<std::size_t>(y.size()) - positive_effective_count));
+        for (std::size_t row = 0; row < positive_effective_weight.size(); ++row) {
+            if (positive_effective_weight[row] == minority_is_positive) {
+                minority_rows.push_back(row);
+            }
+        }
+    }
     Eigen::VectorXd fitted_classes(static_cast<Eigen::Index>(sorted_classes.size()));
     for (std::size_t index = 0; index < sorted_classes.size(); ++index) {
         fitted_classes(static_cast<Eigen::Index>(index)) = sorted_classes[index];
@@ -170,6 +187,12 @@ void RandomForestClassifier::fit(const Eigen::MatrixXd& X,
             detail::random_forest_tree_seed(random_state_, tree_index + n_estimators_));
         auto draw_indices = [&]() {
             if (bootstrap_) {
+                if (positive_effective_count < static_cast<std::size_t>(X.rows())) {
+                    return detail::random_forest_conditional_bootstrap_indices(
+                        positive_effective_weight, positive_effective_count,
+                        draw_count, minority_rows, minority_is_positive,
+                        bootstrap_rng);
+                }
                 return detail::random_forest_bootstrap_indices(
                     static_cast<std::size_t>(X.rows()), draw_count, bootstrap_rng);
             }
@@ -178,16 +201,6 @@ void RandomForestClassifier::fit(const Eigen::MatrixXd& X,
             return all_rows;
         };
         std::vector<std::size_t> indices = draw_indices();
-        while (bootstrap_) {
-            const bool has_positive_weight = std::any_of(
-                indices.begin(), indices.end(), [&](std::size_t row) {
-                    return positive_effective_weight[row];
-                });
-            if (has_positive_weight) {
-                break;
-            }
-            indices = draw_indices();
-        }
         if (oob_score_enabled_) {
             auto& in_bag = in_bag_masks[tree_index];
             in_bag.assign(static_cast<std::size_t>(X.rows()), false);
@@ -303,6 +316,11 @@ void RandomForestClassifier::fit(const Eigen::MatrixXd& X,
 Eigen::MatrixXd RandomForestClassifier::predict_proba(
     const Eigen::MatrixXd& X) const {
     ML_CHECK_FITTED(fitted_, get_model_type());
+    ML_CHECK_NOT_EMPTY(X, "X", get_model_type());
+    ML_CHECK_FEATURE_DIMENSIONS(X.cols(), n_features_, get_model_type());
+    ML_CHECK_PARAM(!X.array().isInf().any(), "X",
+                   "must not contain infinite values (NaN is treated as missing)",
+                   get_model_type());
     Eigen::MatrixXd probabilities =
         Eigen::MatrixXd::Zero(X.rows(), classes_.size());
     for (const auto& tree : trees_) {

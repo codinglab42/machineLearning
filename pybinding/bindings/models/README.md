@@ -238,7 +238,9 @@ training rows. `predict_proba` averages tree probabilities and `predict`
 returns the most probable class. Sample weights, class weights, feature
 importances, and model serialization are supported.
 `n_jobs` sets the number of training workers (`-1` uses available hardware
-threads; the default `1` is sequential). With `oob_score=True` and
+threads; the default `1` is sequential). Each worker materializes its own
+bootstrap sample, so peak memory can grow with `n_jobs`; use an explicit worker
+count for large datasets. With `oob_score=True` and
 `bootstrap=True`, `oob_decision_function_`, `oob_prediction_`, and `oob_score_`
 provide out-of-bag class probabilities, labels, and accuracy. Uncovered rows
 contain `NaN`; `oob_score_` is `NaN` if no row has an OOB vote.
