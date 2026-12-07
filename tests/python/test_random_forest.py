@@ -73,6 +73,69 @@ class TestRandomForestClassifier(unittest.TestCase):
 
         np.testing.assert_allclose(model.predict_proba(X)[0], [0.5, 0.5])
 
+    def test_oob_estimates_and_parallel_training_are_reproducible(self) -> None:
+        X = np.arange(48.0).reshape(24, 2)
+        y = np.where(X[:, 0] < 24, 0.0, 1.0)
+        sequential = ml.RandomForestClassifier(
+            n_estimators=32, max_features=1, random_state=17, oob_score=True
+        )
+        parallel = ml.RandomForestClassifier(
+            n_estimators=32,
+            max_features=1,
+            random_state=17,
+            n_jobs=3,
+            oob_score=True,
+        )
+        sequential.fit(X, y)
+        parallel.fit(X, y)
+
+        np.testing.assert_array_equal(
+            parallel.predict_proba(X), sequential.predict_proba(X)
+        )
+        np.testing.assert_array_equal(
+            parallel.oob_decision_function_, sequential.oob_decision_function_
+        )
+        self.assertEqual(parallel.oob_prediction_.shape, y.shape)
+        self.assertTrue(np.all(np.isfinite(parallel.oob_prediction_)))
+        self.assertEqual(parallel.n_jobs, 3)
+        self.assertTrue(np.isfinite(parallel.oob_score_))
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "forest.bin")
+            parallel.save(path)
+            restored = ml.RandomForestClassifier()
+            restored.load(path)
+        self.assertEqual(restored.n_jobs, 3)
+        np.testing.assert_array_equal(
+            restored.oob_decision_function_, parallel.oob_decision_function_
+        )
+        self.assertEqual(restored.oob_score_, parallel.oob_score_)
+
+    def test_oob_requires_bootstrap_and_is_opt_in(self) -> None:
+        with self.assertRaises(ValueError):
+            ml.RandomForestClassifier(bootstrap=False, oob_score=True)
+
+        model = ml.RandomForestClassifier(n_estimators=2)
+        model.fit(np.arange(4.0).reshape(-1, 1), np.array([0.0, 0.0, 1.0, 1.0]))
+        with self.assertRaises(ValueError):
+            _ = model.oob_score_
+
+    def test_oob_uncovered_rows_are_nan(self) -> None:
+        model = ml.RandomForestClassifier(n_estimators=1, oob_score=True)
+        X = np.array([[1.0]])
+        model.fit(X, np.array([4.0]))
+
+        self.assertTrue(np.isnan(model.oob_score_))
+        self.assertTrue(np.isnan(model.oob_prediction_[0]))
+        self.assertTrue(np.all(np.isnan(model.oob_decision_function_[0])))
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "forest.bin")
+            model.save(path)
+            restored = ml.RandomForestClassifier()
+            restored.load(path)
+        self.assertTrue(np.isnan(restored.oob_score_))
+        self.assertTrue(np.isnan(restored.oob_prediction_[0]))
+
 
 class TestRandomForestRegressor(unittest.TestCase):
     def test_fit_predict_score_and_serialization(self) -> None:
@@ -105,6 +168,35 @@ class TestRandomForestRegressor(unittest.TestCase):
         model.fit(X, y, sample_weight=np.array([1.0, 1.0, 1.0, 3.0]))
 
         np.testing.assert_allclose(model.predict(X), np.full(4, 4.0))
+
+    def test_oob_estimates_are_available_and_serialized(self) -> None:
+        X = np.arange(24.0).reshape(-1, 1)
+        y = X[:, 0] ** 2
+        model = ml.RandomForestRegressor(
+            n_estimators=32, random_state=23, n_jobs=3, oob_score=True
+        )
+        model.fit(X, y)
+        self.assertEqual(model.oob_prediction_.shape, y.shape)
+        self.assertTrue(np.isfinite(model.oob_score_))
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "forest.bin")
+            model.save(path)
+            restored = ml.RandomForestRegressor()
+            restored.load(path)
+        np.testing.assert_array_equal(restored.oob_prediction_, model.oob_prediction_)
+        self.assertEqual(restored.oob_score_, model.oob_score_)
+
+    def test_oob_requires_bootstrap(self) -> None:
+        with self.assertRaises(ValueError):
+            ml.RandomForestRegressor(bootstrap=False, oob_score=True)
+
+    def test_oob_score_is_nan_when_no_rows_are_covered(self) -> None:
+        model = ml.RandomForestRegressor(n_estimators=1, oob_score=True)
+        model.fit(np.array([[1.0]]), np.array([2.0]))
+
+        self.assertTrue(np.isnan(model.oob_prediction_[0]))
+        self.assertTrue(np.isnan(model.oob_score_))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(ML_Library VERSION 4.3.0 LANGUAGES CXX)
+project(ML_Library VERSION 4.4.0 LANGUAGES CXX)
 
 # ============================================================================
 # OPZIONI DI CONFIGURAZIONE
@@ -78,6 +78,7 @@ endif()
 
 # 2. Eigen3
 find_package(Eigen3 3.3 REQUIRED NO_MODULE)
+find_package(Threads REQUIRED)
 if(VERBOSE_OUTPUT)
     message(STATUS "✅ Eigen3 trovato: ${EIGEN3_VERSION}")
 endif()

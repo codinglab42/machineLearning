@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <memory>
 #include <vector>
@@ -24,7 +25,7 @@ public:
         std::map<double, double> class_weight = {},
         bool balanced_class_weight = false, std::size_t max_leaf_nodes = 0,
         bool group_categories = false, bool bootstrap = true,
-        double sample_ratio = 1.0);
+        double sample_ratio = 1.0, int n_jobs = 1, bool oob_score = false);
 
     void fit(const Eigen::MatrixXd& X, const Eigen::VectorXd& y) override;
     void fit(const Eigen::MatrixXd& X, const Eigen::VectorXd& y,
@@ -32,6 +33,18 @@ public:
     Eigen::VectorXd predict(const Eigen::MatrixXd& X) const override;
     Eigen::MatrixXd predict_proba(const Eigen::MatrixXd& X) const;
     double score(const Eigen::MatrixXd& X, const Eigen::VectorXd& y) const override;
+
+    /**
+     * Returns per-class out-of-bag probabilities; rows without OOB votes are NaN.
+     * Requires `oob_score=true` in the constructor.
+     */
+    Eigen::MatrixXd oob_decision_function() const;
+
+    /** Returns out-of-bag class predictions; rows without OOB votes are NaN. */
+    Eigen::VectorXd oob_prediction() const;
+
+    /** Returns OOB accuracy, or NaN if no training rows received OOB votes. */
+    double oob_score() const;
 
     std::string to_string() const override;
     void serialize_binary(std::ostream& out) const override;
@@ -45,6 +58,8 @@ public:
     std::size_t max_features() const { return max_features_; }
     bool bootstrap() const { return bootstrap_; }
     double sample_ratio() const { return sample_ratio_; }
+    int n_jobs() const { return n_jobs_; }
+    bool oob_score_enabled() const { return oob_score_enabled_; }
     std::uint64_t random_state() const { return random_state_; }
     std::size_t tree_count() const { return trees_.size(); }
 
@@ -65,10 +80,15 @@ private:
     bool group_categories_;
     bool bootstrap_;
     double sample_ratio_;
+    int n_jobs_;
+    bool oob_score_enabled_;
     Eigen::Index n_features_ = 0;
     bool fitted_ = false;
     Eigen::VectorXd classes_;
     Eigen::VectorXd feature_importances_;
+    Eigen::MatrixXd oob_decision_function_;
+    std::vector<std::uint64_t> oob_counts_;
+    double oob_score_ = std::numeric_limits<double>::quiet_NaN();
     std::vector<std::unique_ptr<DecisionTreeClassifier>> trees_;
 };
 

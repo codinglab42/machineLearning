@@ -93,7 +93,7 @@ target_include_directories(ml_library_static
     PRIVATE ${PRIVATE_INCLUDE_DIRS}
 )
 
-target_link_libraries(ml_library_static PUBLIC Eigen3::Eigen)
+target_link_libraries(ml_library_static PUBLIC Eigen3::Eigen Threads::Threads)
 target_compile_definitions(ml_library_static PUBLIC EIGEN_MPL2_ONLY)
 
 # ============================================================================
@@ -111,7 +111,7 @@ target_include_directories(ml_library_shared
     PRIVATE ${PRIVATE_INCLUDE_DIRS}
 )
 
-target_link_libraries(ml_library_shared PUBLIC Eigen3::Eigen)
+target_link_libraries(ml_library_shared PUBLIC Eigen3::Eigen Threads::Threads)
 target_compile_definitions(ml_library_shared PUBLIC EIGEN_MPL2_ONLY)
 
 # Export symbols

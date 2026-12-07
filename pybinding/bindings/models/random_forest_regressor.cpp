@@ -22,7 +22,7 @@ void bind_random_forest_regressor(py::module_& m) {
                          std::uint64_t random_state,
                          std::optional<int> max_leaf_nodes,
                          bool group_categories, bool bootstrap,
-                         double sample_ratio) {
+                         double sample_ratio, int n_jobs, bool oob_score) {
                  ML_CHECK_PARAM(n_estimators >= 1, "n_estimators", "must be >= 1",
                                 "RandomForestRegressor");
                  ML_CHECK_PARAM(!max_features || *max_features >= 1, "max_features",
@@ -30,6 +30,10 @@ void bind_random_forest_regressor(py::module_& m) {
                  ML_CHECK_PARAM(!max_leaf_nodes || *max_leaf_nodes >= 2,
                                 "max_leaf_nodes", "must be >= 2 or None",
                                 "RandomForestRegressor");
+                 ML_CHECK_PARAM(n_jobs == -1 || n_jobs >= 1, "n_jobs",
+                                "must be -1 or >= 1", "RandomForestRegressor");
+                 ML_CHECK_PARAM(!oob_score || bootstrap, "oob_score",
+                                "requires bootstrap=True", "RandomForestRegressor");
                  return std::make_shared<models::RandomForestRegressor>(
                      static_cast<std::size_t>(n_estimators), max_depth,
                      min_samples_split, min_samples_leaf,
@@ -38,7 +42,7 @@ void bind_random_forest_regressor(py::module_& m) {
                      max_features ? static_cast<std::size_t>(*max_features) : 0,
                      random_state,
                      max_leaf_nodes ? static_cast<std::size_t>(*max_leaf_nodes) : 0,
-                     group_categories, bootstrap, sample_ratio);
+                     group_categories, bootstrap, sample_ratio, n_jobs, oob_score);
              }),
              py::arg("n_estimators") = 100, py::arg("max_depth") = -1,
              py::arg("min_samples_split") = 2, py::arg("min_samples_leaf") = 1,
@@ -48,7 +52,8 @@ void bind_random_forest_regressor(py::module_& m) {
              py::arg("max_features") = py::none(), py::arg("random_state") = 0,
              py::arg("max_leaf_nodes") = py::none(),
              py::arg("group_categories") = false, py::arg("bootstrap") = true,
-             py::arg("sample_ratio") = 1.0)
+             py::arg("sample_ratio") = 1.0, py::arg("n_jobs") = 1,
+             py::arg("oob_score") = false)
         .def("fit",
              [](models::RandomForestRegressor& self, PyArrayDouble X,
                 PyArrayDouble y, std::optional<PyArrayDouble> sample_weight) {
@@ -67,6 +72,8 @@ void bind_random_forest_regressor(py::module_& m) {
                  return self.predict(array_to_matrix(X, "X"));
              },
              py::arg("X"))
+        .def("oob_prediction", &models::RandomForestRegressor::oob_prediction)
+        .def("oob_score", &models::RandomForestRegressor::oob_score)
         .def("score",
              [](const models::RandomForestRegressor& self, PyArrayDouble X,
                 PyArrayDouble y) {
@@ -96,6 +103,14 @@ void bind_random_forest_regressor(py::module_& m) {
                                &models::RandomForestRegressor::bootstrap)
         .def_property_readonly("sample_ratio",
                                &models::RandomForestRegressor::sample_ratio)
+        .def_property_readonly("n_jobs",
+                               &models::RandomForestRegressor::n_jobs)
+        .def_property_readonly("oob_score_enabled",
+                               &models::RandomForestRegressor::oob_score_enabled)
+        .def_property_readonly("oob_prediction_",
+                               &models::RandomForestRegressor::oob_prediction)
+        .def_property_readonly("oob_score_",
+                               &models::RandomForestRegressor::oob_score)
         .def_property_readonly("random_state",
                                &models::RandomForestRegressor::random_state)
         .def("__repr__", &models::RandomForestRegressor::to_string);

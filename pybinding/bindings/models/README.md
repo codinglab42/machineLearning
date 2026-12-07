@@ -227,7 +227,7 @@ RandomForestClassifier(n_estimators=100, max_depth=-1, min_samples_split=2,
                        min_impurity_decrease=0.0, max_features=None,
                        random_state=0, class_weight=None, max_leaf_nodes=None,
                        group_categories=False, bootstrap=True,
-                       sample_ratio=1.0)
+                       sample_ratio=1.0, n_jobs=1, oob_score=False)
 ```
 
 Fits decision trees on bootstrap samples and considers random feature subsets
@@ -237,6 +237,11 @@ the number of draws is rounded up. With `bootstrap=False`, each tree uses all
 training rows. `predict_proba` averages tree probabilities and `predict`
 returns the most probable class. Sample weights, class weights, feature
 importances, and model serialization are supported.
+`n_jobs` sets the number of training workers (`-1` uses available hardware
+threads; the default `1` is sequential). With `oob_score=True` and
+`bootstrap=True`, `oob_decision_function_`, `oob_prediction_`, and `oob_score_`
+provide out-of-bag class probabilities, labels, and accuracy. Uncovered rows
+contain `NaN`; `oob_score_` is `NaN` if no row has an OOB vote.
 
 7. RandomForestRegressor
 
@@ -246,14 +251,17 @@ RandomForestRegressor(n_estimators=100, max_depth=-1, min_samples_split=2,
                       ccp_alpha=0.0, min_impurity_decrease=0.0,
                       max_features=None, random_state=0, max_leaf_nodes=None,
                       group_categories=False, bootstrap=True,
-                      sample_ratio=1.0)
+                      sample_ratio=1.0, n_jobs=1, oob_score=False)
 ```
 
 Uses the same bootstrap, split, and sample-weight behavior as the classifier.
 For regression, `max_features=None` uses `max(1, n_features // 3)`. `predict`
 averages tree predictions; `score` returns R². Both forest types use the
-existing decision-tree API and can be saved and loaded. Out-of-bag estimates
-and parallel training are not currently provided.
+existing decision-tree API and can be saved and loaded. With
+`oob_score=True` and `bootstrap=True`, `oob_prediction_` and `oob_score_`
+provide out-of-bag predictions and R². Uncovered rows contain `NaN`; the score
+is `NaN` when fewer than two rows have OOB predictions. `n_jobs` has the same
+parallel-training behavior as the classifier.
 
 8. NeuralNetwork
 

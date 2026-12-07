@@ -111,16 +111,24 @@ count for classification and one third of the feature count for regression
 the training set; set `bootstrap=False` to train each tree on all rows.
 
 Classification averages the trees' class probabilities; regression averages
-their predictions. Both expose normalized `feature_importances_`, support
-sample weights, and can be saved and loaded. Out-of-bag estimates and
-parallel training are not included.
+their predictions. Both expose normalized `feature_importances_`, support sample weights, and can
+be saved and loaded. Set `n_jobs` to a positive worker count to train trees in
+parallel, or to `-1` to use the available hardware threads; the default `1`
+keeps training sequential. With bootstrap enabled, `oob_score=True` exposes
+out-of-bag predictions and an accuracy (classifier) or R² (regressor) estimate.
+Rows without any out-of-bag votes have `NaN` predictions; the score is `NaN`
+when no usable estimate can be calculated. OOB estimates require
+`bootstrap=True`.
 
 ```python
 import ml_core as ml
 
-forest = ml.RandomForestClassifier(n_estimators=100, random_state=42)
+forest = ml.RandomForestClassifier(
+    n_estimators=100, random_state=42, n_jobs=-1, oob_score=True
+)
 forest.fit(X_train, y_train)
 class_probabilities = forest.predict_proba(X_test)
+oob_accuracy = forest.oob_score_
 
 forest_reg = ml.RandomForestRegressor(n_estimators=100, random_state=42)
 forest_reg.fit(X_train, y_regression)
@@ -198,7 +206,7 @@ sudo apt-get install build-essential cmake python3-dev libeigen3-dev
 
    # Or build a wheel, then install it
    python -m pip wheel . --no-deps --wheel-dir dist
-   python -m pip install dist/ml_core-4.3.0-*.whl
+   python -m pip install dist/ml_core-4.4.0-*.whl
 ```
 
 ### Upgrading from 3.0.0

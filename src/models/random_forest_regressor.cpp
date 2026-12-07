@@ -15,7 +15,7 @@ namespace models {
 namespace {
 
 constexpr std::uint32_t SERIALIZATION_MARKER = 0x31465252;
-constexpr std::uint32_t SERIALIZATION_VERSION = 1;
+constexpr std::uint32_t SERIALIZATION_VERSION = 2;
 
 template <typename T>
 void read_checked(std::istream& in, T& value) {
@@ -74,7 +74,7 @@ RandomForestRegressor::RandomForestRegressor(
     int min_samples_leaf, std::vector<Eigen::Index> categorical_features,
     double ccp_alpha, double min_impurity_decrease, std::size_t max_features,
     std::uint64_t random_state, std::size_t max_leaf_nodes,
-    bool group_categories, bool bootstrap, double sample_ratio)
+    bool group_categories, bool bootstrap,     double sample_ratio, int n_jobs, bool oob_score)
     : n_estimators_(n_estimators),
       max_depth_(max_depth),
       min_samples_split_(min_samples_split),
@@ -87,11 +87,17 @@ RandomForestRegressor::RandomForestRegressor(
       max_leaf_nodes_(max_leaf_nodes),
       group_categories_(group_categories),
       bootstrap_(bootstrap),
-      sample_ratio_(sample_ratio) {
+      sample_ratio_(sample_ratio),
+      n_jobs_(n_jobs),
+      oob_score_enabled_(oob_score) {
     ML_CHECK_PARAM(n_estimators_ > 0, "n_estimators", "must be >= 1",
                    get_model_type());
     ML_CHECK_PARAM(std::isfinite(sample_ratio_) && sample_ratio_ > 0.0,
                    "sample_ratio", "must be finite and > 0", get_model_type());
+    ML_CHECK_PARAM(n_jobs_ == -1 || n_jobs_ >= 1, "n_jobs",
+                   "must be -1 or >= 1", get_model_type());
+    ML_CHECK_PARAM(!oob_score_enabled_ || bootstrap_, "oob_score",
+                   "requires bootstrap=True", get_model_type());
     DecisionTreeRegressor validation_tree(
         max_depth_, min_samples_split_, min_samples_leaf_, categorical_features_,
         ccp_alpha_, min_impurity_decrease_, max_features_, random_state_,
@@ -129,10 +135,13 @@ void RandomForestRegressor::fit(const Eigen::MatrixXd& X,
         detail::random_forest_max_features(max_features_,
                                            static_cast<std::size_t>(X.cols()), false);
 
-    std::vector<std::unique_ptr<DecisionTreeRegressor>> fitted_trees;
-    fitted_trees.reserve(n_estimators_);
-    Eigen::VectorXd importances = Eigen::VectorXd::Zero(X.cols());
-    for (std::size_t tree_index = 0; tree_index < n_estimators_; ++tree_index) {
+    std::vector<std::unique_ptr<DecisionTreeRegressor>> fitted_trees(n_estimators_);
+    std::vector<std::vector<bool>> in_bag_masks;
+    if (oob_score_enabled_) {
+        in_bag_masks.resize(n_estimators_);
+    }
+    detail::random_forest_parallel_for(
+        n_estimators_, n_jobs_, [&](std::size_t tree_index) {
         const std::uint64_t tree_seed =
             detail::random_forest_tree_seed(random_state_, tree_index);
         std::mt19937_64 bootstrap_rng(
@@ -157,6 +166,13 @@ void RandomForestRegressor::fit(const Eigen::MatrixXd& X,
             }
             indices = draw_indices();
         }
+        if (oob_score_enabled_) {
+            auto& in_bag = in_bag_masks[tree_index];
+            in_bag.assign(static_cast<std::size_t>(X.rows()), false);
+            for (const std::size_t row : indices) {
+                in_bag[row] = true;
+            }
+        }
 
         Eigen::MatrixXd sampled_X(static_cast<Eigen::Index>(draw_count), X.cols());
         Eigen::VectorXd sampled_y(static_cast<Eigen::Index>(draw_count));
@@ -173,17 +189,88 @@ void RandomForestRegressor::fit(const Eigen::MatrixXd& X,
             ccp_alpha_, min_impurity_decrease_, feature_count, tree_seed,
             max_leaf_nodes_, group_categories_);
         tree->fit(sampled_X, sampled_y, sampled_weight);
-        importances += tree->feature_importances();
-        fitted_trees.push_back(std::move(tree));
-    }
+        fitted_trees[tree_index] = std::move(tree);
+    });
 
+    Eigen::VectorXd importances = Eigen::VectorXd::Zero(X.cols());
+    for (const auto& tree : fitted_trees) {
+        importances += tree->feature_importances();
+    }
     importances /= static_cast<double>(n_estimators_);
     const double importance_sum = importances.sum();
     if (importance_sum > 0.0) {
         importances /= importance_sum;
     }
+    Eigen::VectorXd oob_predictions;
+    std::vector<std::uint64_t> oob_counts;
+    double oob_score = std::numeric_limits<double>::quiet_NaN();
+    if (oob_score_enabled_) {
+        oob_predictions = Eigen::VectorXd::Zero(X.rows());
+        oob_counts.assign(static_cast<std::size_t>(X.rows()), 0);
+        for (std::size_t tree_index = 0; tree_index < n_estimators_; ++tree_index) {
+            const auto& in_bag = in_bag_masks[tree_index];
+            std::vector<std::size_t> rows;
+            rows.reserve(static_cast<std::size_t>(X.rows()));
+            for (std::size_t row = 0; row < in_bag.size(); ++row) {
+                if (!in_bag[row]) {
+                    rows.push_back(row);
+                }
+            }
+            if (rows.empty()) {
+                continue;
+            }
+            Eigen::MatrixXd oob_X(static_cast<Eigen::Index>(rows.size()), X.cols());
+            for (std::size_t index = 0; index < rows.size(); ++index) {
+                oob_X.row(static_cast<Eigen::Index>(index)) =
+                    X.row(static_cast<Eigen::Index>(rows[index]));
+            }
+            const Eigen::VectorXd tree_predictions =
+                fitted_trees[tree_index]->predict(oob_X);
+            for (std::size_t index = 0; index < rows.size(); ++index) {
+                const std::size_t row = rows[index];
+                oob_predictions(static_cast<Eigen::Index>(row)) +=
+                    tree_predictions(static_cast<Eigen::Index>(index));
+                ++oob_counts[row];
+            }
+        }
+        std::vector<Eigen::Index> covered_rows;
+        covered_rows.reserve(static_cast<std::size_t>(X.rows()));
+        for (Eigen::Index row = 0; row < X.rows(); ++row) {
+            const std::uint64_t count = oob_counts[static_cast<std::size_t>(row)];
+            if (count == 0) {
+                oob_predictions(row) = std::numeric_limits<double>::quiet_NaN();
+            } else {
+                oob_predictions(row) /= static_cast<double>(count);
+                covered_rows.push_back(row);
+            }
+        }
+        if (covered_rows.size() >= 2) {
+            long double target_sum = 0.0L;
+            for (const Eigen::Index row : covered_rows) {
+                target_sum += static_cast<long double>(y(row));
+            }
+            const long double target_mean =
+                target_sum / static_cast<long double>(covered_rows.size());
+            long double total = 0.0L;
+            long double residual = 0.0L;
+            for (const Eigen::Index row : covered_rows) {
+                const long double centered =
+                    static_cast<long double>(y(row)) - target_mean;
+                const long double error = static_cast<long double>(y(row)) -
+                                          oob_predictions(row);
+                total += centered * centered;
+                residual += error * error;
+            }
+            oob_score = total == 0.0L
+                            ? (residual == 0.0L ? 1.0 : 0.0)
+                            : static_cast<double>(1.0L - residual / total);
+        }
+    }
     trees_.swap(fitted_trees);
     feature_importances_.swap(importances);
+    oob_prediction_.swap(oob_predictions);
+    oob_counts_.swap(oob_counts);
+    oob_score_ = oob_score;
     n_features_ = X.cols();
     fitted_ = true;
 }
@@ -230,6 +317,20 @@ double RandomForestRegressor::score(const Eigen::MatrixXd& X,
     return result;
 }
 
+Eigen::VectorXd RandomForestRegressor::oob_prediction() const {
+    ML_CHECK_FITTED(fitted_, get_model_type());
+    ML_CHECK_PARAM(oob_score_enabled_, "oob_score",
+                   "must be enabled during construction", get_model_type());
+    return oob_prediction_;
+}
+
+double RandomForestRegressor::oob_score() const {
+    ML_CHECK_FITTED(fitted_, get_model_type());
+    ML_CHECK_PARAM(oob_score_enabled_, "oob_score",
+                   "must be enabled during construction", get_model_type());
+    return oob_score_;
+}
+
 Eigen::VectorXd RandomForestRegressor::feature_importances() const {
     ML_CHECK_FITTED(fitted_, get_model_type());
     return feature_importances_;
@@ -242,6 +343,8 @@ std::string RandomForestRegressor::to_string() const {
            << ", Features: " << n_features_ << ", Bootstrap: "
            << (bootstrap_ ? "true" : "false") << ", Sample ratio: "
            << sample_ratio_ << ", Max features: " << max_features_
+           << ", Jobs: " << n_jobs_ << ", OOB: "
+           << (oob_score_enabled_ ? "true" : "false")
            << ", Random state: " << random_state_ << ']';
     return stream.str();
 }
@@ -261,6 +364,8 @@ void RandomForestRegressor::serialize_binary(std::ostream& out) const {
     utils::write_scalar(out, static_cast<std::uint8_t>(group_categories_));
     utils::write_scalar(out, static_cast<std::uint8_t>(bootstrap_));
     utils::write_scalar(out, sample_ratio_);
+    utils::write_scalar(out, static_cast<std::int32_t>(n_jobs_));
+    utils::write_scalar(out, static_cast<std::uint8_t>(oob_score_enabled_));
     utils::write_scalar(out, static_cast<std::uint64_t>(categorical_features_.size()));
     for (const Eigen::Index feature : categorical_features_) {
         utils::write_scalar(out, static_cast<std::int64_t>(feature));
@@ -270,6 +375,16 @@ void RandomForestRegressor::serialize_binary(std::ostream& out) const {
         utils::write_scalar(out, static_cast<std::uint64_t>(n_features_));
         for (Eigen::Index index = 0; index < feature_importances_.size(); ++index) {
             utils::write_scalar(out, feature_importances_(index));
+        }
+        if (oob_score_enabled_) {
+            utils::write_scalar(out, oob_score_);
+            utils::write_scalar(out, static_cast<std::uint64_t>(oob_counts_.size()));
+            for (const std::uint64_t count : oob_counts_) {
+                utils::write_scalar(out, count);
+            }
+            for (Eigen::Index index = 0; index < oob_prediction_.size(); ++index) {
+                utils::write_scalar(out, oob_prediction_(index));
+            }
         }
         utils::write_scalar(out, static_cast<std::uint64_t>(trees_.size()));
         for (const auto& tree : trees_) {
@@ -287,7 +402,8 @@ void RandomForestRegressor::deserialize_binary(std::istream& in) {
     std::uint64_t n_estimators = 0, max_features = 0, random_state = 0;
     std::uint64_t max_leaf_nodes = 0, category_count = 0;
     std::int32_t max_depth = 0, min_samples_split = 0, min_samples_leaf = 0;
-    std::uint8_t grouped = 0, bootstrap = 0, fitted = 0;
+    std::int32_t n_jobs = 1;
+    std::uint8_t grouped = 0, bootstrap = 0, fitted = 0, oob_enabled = 0;
     double ccp_alpha = 0.0, min_impurity_decrease = 0.0, sample_ratio = 0.0;
     read_checked(in, marker);
     read_checked(in, version);
@@ -303,6 +419,10 @@ void RandomForestRegressor::deserialize_binary(std::istream& in) {
     read_checked(in, grouped);
     read_checked(in, bootstrap);
     read_checked(in, sample_ratio);
+    if (version >= 2) {
+        read_checked(in, n_jobs);
+        read_checked(in, oob_enabled);
+    }
     read_checked(in, category_count);
     std::vector<Eigen::Index> categorical_features;
     if (category_count > categorical_features.max_size() ||
@@ -325,12 +445,15 @@ void RandomForestRegressor::deserialize_binary(std::istream& in) {
         categorical_features.push_back(static_cast<Eigen::Index>(feature));
     }
     read_checked(in, fitted);
-    if (marker != SERIALIZATION_MARKER || version != SERIALIZATION_VERSION ||
+    if (marker != SERIALIZATION_MARKER ||
+        (version != 1 && version != SERIALIZATION_VERSION) ||
         n_estimators == 0 ||
         n_estimators > std::numeric_limits<std::size_t>::max() ||
         max_features > std::numeric_limits<std::size_t>::max() ||
         max_leaf_nodes > std::numeric_limits<std::size_t>::max() ||
-        grouped > 1 || bootstrap > 1 || fitted > 1 ||
+        grouped > 1 || bootstrap > 1 || fitted > 1 || oob_enabled > 1 ||
+        (n_jobs != -1 && n_jobs < 1) ||
+        (oob_enabled == 1 && bootstrap == 0) ||
         !std::isfinite(sample_ratio) || sample_ratio <= 0.0) {
         ML_THROW_DESERIALIZATION_ERROR("Invalid random-forest regressor metadata",
                                        get_model_type());
@@ -343,6 +466,9 @@ void RandomForestRegressor::deserialize_binary(std::istream& in) {
 
     Eigen::Index n_features = 0;
     Eigen::VectorXd importances;
+    Eigen::VectorXd oob_predictions;
+    std::vector<std::uint64_t> oob_counts;
+    double oob_score = std::numeric_limits<double>::quiet_NaN();
     std::vector<std::unique_ptr<DecisionTreeRegressor>> trees;
     if (fitted == 1) {
         std::uint64_t feature_count = 0, tree_count = 0;
@@ -370,6 +496,45 @@ void RandomForestRegressor::deserialize_binary(std::istream& in) {
             std::abs(importance_sum - 1.0L) > 1e-9L) {
             ML_THROW_DESERIALIZATION_ERROR("Invalid feature importance sum",
                                            get_model_type());
+        }
+        if (oob_enabled == 1) {
+            std::uint64_t oob_rows = 0;
+            read_checked(in, oob_score);
+            read_checked(in, oob_rows);
+            if ((!std::isfinite(oob_score) && !std::isnan(oob_score)) ||
+                oob_rows == 0 ||
+                oob_rows > static_cast<std::uint64_t>(
+                               std::numeric_limits<Eigen::Index>::max())) {
+                ML_THROW_DESERIALIZATION_ERROR("Invalid OOB metadata",
+                                               get_model_type());
+            }
+            oob_counts.resize(static_cast<std::size_t>(oob_rows));
+            oob_predictions.resize(static_cast<Eigen::Index>(oob_rows));
+            bool has_covered_row = false;
+            for (std::uint64_t& count : oob_counts) {
+                read_checked(in, count);
+                if (count > n_estimators) {
+                    ML_THROW_DESERIALIZATION_ERROR("Invalid OOB vote count",
+                                                   get_model_type());
+                }
+                has_covered_row = has_covered_row || count > 0;
+            }
+            for (Eigen::Index row = 0; row < oob_predictions.size(); ++row) {
+                read_checked(in, oob_predictions(row));
+                if (oob_counts[static_cast<std::size_t>(row)] == 0) {
+                    if (!std::isnan(oob_predictions(row))) {
+                        ML_THROW_DESERIALIZATION_ERROR(
+                            "Invalid uncovered OOB prediction", get_model_type());
+                    }
+                } else if (!std::isfinite(oob_predictions(row))) {
+                    ML_THROW_DESERIALIZATION_ERROR("Invalid OOB prediction",
+                                                   get_model_type());
+                }
+            }
+            if (!has_covered_row && !std::isnan(oob_score)) {
+                ML_THROW_DESERIALIZATION_ERROR("Inconsistent OOB score",
+                                               get_model_type());
+            }
         }
         read_checked(in, tree_count);
         if (tree_count != n_estimators ||
@@ -402,9 +567,14 @@ void RandomForestRegressor::deserialize_binary(std::istream& in) {
     group_categories_ = grouped == 1;
     bootstrap_ = bootstrap == 1;
     sample_ratio_ = sample_ratio;
+    n_jobs_ = version >= 2 ? n_jobs : 1;
+    oob_score_enabled_ = version >= 2 && oob_enabled == 1;
     n_features_ = n_features;
     fitted_ = fitted == 1;
     feature_importances_.swap(importances);
+    oob_prediction_.swap(oob_predictions);
+    oob_counts_.swap(oob_counts);
+    oob_score_ = oob_score;
     trees_.swap(trees);
 }
 
