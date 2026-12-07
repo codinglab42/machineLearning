@@ -80,7 +80,7 @@ class CMakeBuild(build_ext):
 
 setup(
     name="ml_core",
-    version="4.2.0",
+    version="4.3.0",
     author="Maurizio Penna",
     classifiers=[
         "Development Status :: 4 - Beta",
