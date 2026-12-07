@@ -13,6 +13,8 @@ bindings/models/
 ├── logistic_regression.h/cpp # LogisticRegression model
 ├── decision_tree_classifier.h/cpp # DecisionTreeClassifier model
 ├── decision_tree_regressor.h/cpp # DecisionTreeRegressor model
+├── random_forest_classifier.h/cpp # RandomForestClassifier model
+├── random_forest_regressor.h/cpp # RandomForestRegressor model
 └── neural_network.h/cpp # NeuralNetwork model
 
 
@@ -216,7 +218,44 @@ feature importances, `decision_path`, `export_text`, and
 and 0 otherwise; with fewer than two samples it returns NaN. Models support
 `save` and `load`.
 
-6. NeuralNetwork
+6. RandomForestClassifier
+
+```python
+RandomForestClassifier(n_estimators=100, max_depth=-1, min_samples_split=2,
+                       min_samples_leaf=1, categorical_features=[],
+                       criterion="gini", ccp_alpha=0.0,
+                       min_impurity_decrease=0.0, max_features=None,
+                       random_state=0, class_weight=None, max_leaf_nodes=None,
+                       group_categories=False, bootstrap=True,
+                       sample_ratio=1.0)
+```
+
+Fits decision trees on bootstrap samples and considers random feature subsets
+at every split. `max_features=None` uses `sqrt(n_features)` (minimum 1).
+`sample_ratio` is the bootstrap sample size relative to the training rows;
+the number of draws is rounded up. With `bootstrap=False`, each tree uses all
+training rows. `predict_proba` averages tree probabilities and `predict`
+returns the most probable class. Sample weights, class weights, feature
+importances, and model serialization are supported.
+
+7. RandomForestRegressor
+
+```python
+RandomForestRegressor(n_estimators=100, max_depth=-1, min_samples_split=2,
+                      min_samples_leaf=1, categorical_features=[],
+                      ccp_alpha=0.0, min_impurity_decrease=0.0,
+                      max_features=None, random_state=0, max_leaf_nodes=None,
+                      group_categories=False, bootstrap=True,
+                      sample_ratio=1.0)
+```
+
+Uses the same bootstrap, split, and sample-weight behavior as the classifier.
+For regression, `max_features=None` uses `max(1, n_features // 3)`. `predict`
+averages tree predictions; `score` returns R². Both forest types use the
+existing decision-tree API and can be saved and loaded. Out-of-bag estimates
+and parallel training are not currently provided.
+
+8. NeuralNetwork
 
 Flexible neural network with multiple layer types.
 
@@ -570,6 +609,8 @@ LinearRegression	1	Supports 3 solvers
 LogisticRegression	1	With L2 regularization
 DecisionTreeClassifier	1	Binary and multiclass classification
 DecisionTreeRegressor	1	Regression with squared-error splits
+RandomForestClassifier	1	Bootstrap ensemble for classification
+RandomForestRegressor	1	Bootstrap ensemble for regression
 NeuralNetwork	2	Full layer support
 Troubleshooting
 Issue	Solution

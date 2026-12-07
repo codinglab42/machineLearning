@@ -15,6 +15,7 @@ A modern, high-performance machine learning library written in C++ with Python b
 - **Linear Regression** (GD, Normal Equation, SVD)
 - **Logistic Regression** (with L2 regularization)
 - **Decision Trees** (classification and regression; numeric and categorical features)
+- **Random Forests** (classification and regression with bootstrap aggregation)
 - **Neural Networks** (fully connected, CNN, RNN)
 
 ### Neural Network Layers
@@ -97,6 +98,37 @@ regressor = ml.DecisionTreeRegressor(max_depth=5)
 regressor.fit(X_train, y_regression)
 r2 = regressor.score(X_test, y_test)
 ```
+
+---
+
+## 🌲 Random Forests
+
+`RandomForestClassifier` and `RandomForestRegressor` combine decision trees
+trained on bootstrap samples. Random feature subsets are considered at every
+split. By default, `max_features=None` selects the square root of the feature
+count for classification and one third of the feature count for regression
+(at least one). `sample_ratio` controls the bootstrap sample size relative to
+the training set; set `bootstrap=False` to train each tree on all rows.
+
+Classification averages the trees' class probabilities; regression averages
+their predictions. Both expose normalized `feature_importances_`, support
+sample weights, and can be saved and loaded. Out-of-bag estimates and
+parallel training are not included.
+
+```python
+import ml_core as ml
+
+forest = ml.RandomForestClassifier(n_estimators=100, random_state=42)
+forest.fit(X_train, y_train)
+class_probabilities = forest.predict_proba(X_test)
+
+forest_reg = ml.RandomForestRegressor(n_estimators=100, random_state=42)
+forest_reg.fit(X_train, y_regression)
+predictions = forest_reg.predict(X_test)
+```
+
+See the [Random Forest API reference](pybinding/bindings/models/README.md)
+for parameters and details.
 
 ---
 

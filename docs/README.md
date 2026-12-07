@@ -8,6 +8,7 @@
    - [Linear Regression](#linear-regression)
    - [Logistic Regression](#logistic-regression)
    - [Decision Trees](#decision-trees)
+   - [Random Forests](#random-forests)
    - [Neural Network](#neural-network)
 3. [Optimizers](#optimizers)
 4. [Regularizers](#regularizers)
@@ -94,6 +95,25 @@ r2 = regressor.score(X_test, y_test)
 
 See the [model binding reference](../pybinding/bindings/models/README.md) for
 parameters, limits, and method details.
+
+**Random Forests**
+
+`RandomForestClassifier` and `RandomForestRegressor` fit an ensemble of
+bootstrap-sampled decision trees with random feature subsets at each split.
+The classifier averages class probabilities; the regressor averages tree
+predictions. `max_features=None` defaults to the square root of the feature
+count for classification and one third for regression (minimum one).
+
+```python
+import ml_core as ml
+
+forest = ml.RandomForestClassifier(n_estimators=100, random_state=42)
+forest.fit(X_train, y_train)
+predictions = forest.predict(X_test)
+```
+
+See the [model binding reference](../pybinding/bindings/models/README.md) for
+regressor usage and all configuration options.
 
 **Neural Network**
 ```cpp

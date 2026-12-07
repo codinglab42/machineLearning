@@ -12,6 +12,8 @@
 #include "models/logistic_regression.h"
 #include "models/decision_tree_classifier.h"
 #include "models/decision_tree_regressor.h"
+#include "models/random_forest_classifier.h"
+#include "models/random_forest_regressor.h"
 #include "models/neural_network.h"
 
 // Layers
@@ -79,6 +81,8 @@ PYBIND11_MODULE(ml_core, m) {
     bind_logistic_regression(m);
     bind_decision_tree_classifier(m);
     bind_decision_tree_regressor(m);
+    bind_random_forest_classifier(m);
+    bind_random_forest_regressor(m);
     bind_neural_network(m);
     
     // ========================================================================

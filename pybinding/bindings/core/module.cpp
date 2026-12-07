@@ -12,7 +12,8 @@ void bind_module(py::module_& m) {
         Features:
         - Linear Regression with multiple solvers
         - Logistic Regression with regularization  
-        - Decision Tree Classifier
+        - Decision Trees (classification and regression)
+        - Random Forests (classification and regression)
         - Neural Networks (Dense, Conv2D, RNN, LSTM, GRU)
         - Loss Functions (MSE, MAE, BCE, CCE, Huber)
         - Optimizers (SGD, Momentum, Adam)
@@ -29,6 +30,6 @@ void bind_module(py::module_& m) {
     });
     
     m.def("check_version", []() {
-        return std::string("v4.2.0 - Decision Trees, Neural Networks, RNN (LSTM, GRU), CNN, Exceptions, Serialization");
+        return std::string("v4.2.0 - Decision Trees, Random Forests, Neural Networks, RNN (LSTM, GRU), CNN, Exceptions, Serialization");
     });
 }

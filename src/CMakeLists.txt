@@ -13,6 +13,8 @@ set(ML_LIBRARY_SOURCES
     models/logistic_regression.cpp
     models/decision_tree_classifier.cpp
     models/decision_tree_regressor.cpp
+    models/random_forest_classifier.cpp
+    models/random_forest_regressor.cpp
     models/neural_network.cpp
     
     # Layers
