@@ -12,6 +12,7 @@ bindings/models/
 ├── linear_regression.h/cpp # LinearRegression model
 ├── logistic_regression.h/cpp # LogisticRegression model
 ├── decision_tree_classifier.h/cpp # DecisionTreeClassifier model
+├── decision_tree_regressor.h/cpp # DecisionTreeRegressor model
 └── neural_network.h/cpp # NeuralNetwork model
 
 
@@ -123,8 +124,9 @@ Properties:
 
 4. DecisionTreeClassifier
 
-Decision tree classifier for binary and multiclass tasks with numeric features.
-Class labels must be finite numeric values. `classes_` contains the distinct
+Decision tree classifier for binary and multiclass tasks with numeric and
+integer-coded categorical features. Class labels must be finite numeric values.
+`classes_` contains the distinct
 labels in ascending order and defines the columns returned by `predict_proba`.
 
 Constructor:
@@ -567,6 +569,7 @@ Estimator	1	Base class
 LinearRegression	1	Supports 3 solvers
 LogisticRegression	1	With L2 regularization
 DecisionTreeClassifier	1	Binary and multiclass classification
+DecisionTreeRegressor	1	Regression with squared-error splits
 NeuralNetwork	2	Full layer support
 Troubleshooting
 Issue	Solution

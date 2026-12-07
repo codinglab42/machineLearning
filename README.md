@@ -14,7 +14,7 @@ A modern, high-performance machine learning library written in C++ with Python b
 ### Models
 - **Linear Regression** (GD, Normal Equation, SVD)
 - **Logistic Regression** (with L2 regularization)
-- **Decision Tree Classifier** (binary and multiclass, numeric features)
+- **Decision Trees** (classification and regression; numeric and categorical features)
 - **Neural Networks** (fully connected, CNN, RNN)
 
 ### Neural Network Layers
@@ -65,12 +65,48 @@ uses standard zero-padding and `valid` requires the kernel to fit the input.
 
 ---
 
+## 🌳 Decision Trees
+
+`DecisionTreeClassifier` supports binary and multiclass classification with
+Gini or entropy splits; `DecisionTreeRegressor` supports regression with
+squared-error splits and an R² `score`. Both models support sample weights,
+missing values (`NaN`), integer-coded categorical features, depth and leaf
+limits, feature importances, and cost-complexity pruning. Optional grouped
+categorical splits search category subsets exhaustively and are limited to 10
+categories per feature at a node.
+
+The Python API also provides `decision_path`, `export_text`, and
+`cost_complexity_pruning_path`. See the
+[Decision Tree API reference](pybinding/bindings/models/README.md) for
+parameter details and edge cases.
+
+```python
+import ml_core as ml
+
+tree = ml.DecisionTreeClassifier(
+    criterion="entropy",
+    categorical_features=[1],
+    max_depth=5,
+    ccp_alpha=0.01,
+)
+tree.fit(X_train, y_train, sample_weight=weights)
+predictions = tree.predict(X_test)
+probabilities = tree.predict_proba(X_test)
+
+regressor = ml.DecisionTreeRegressor(max_depth=5)
+regressor.fit(X_train, y_regression)
+r2 = regressor.score(X_test, y_test)
+```
+
+---
+
 ## 📊 Performance
 
 The following are median `fit` times from three runs on synthetic data, not
 real-world performance claims. The linear and logistic measurements below are
 individual benchmarks on separate tasks and are not directly comparable with
-the paired classification results.
+the paired classification results. The Decision Tree benchmark is for the
+classifier; it does not represent Decision Tree Regressor performance.
 
 ### Individual benchmarks
 
@@ -130,7 +166,7 @@ sudo apt-get install build-essential cmake python3-dev libeigen3-dev
 
    # Or build a wheel, then install it
    python -m pip wheel . --no-deps --wheel-dir dist
-   python -m pip install dist/ml_core-4.1.0-*.whl
+   python -m pip install dist/ml_core-4.2.0-*.whl
 ```
 
 ### Upgrading from 3.0.0

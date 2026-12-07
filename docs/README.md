@@ -7,6 +7,7 @@
 2. [Models](#models)
    - [Linear Regression](#linear-regression)
    - [Logistic Regression](#logistic-regression)
+   - [Decision Trees](#decision-trees)
    - [Neural Network](#neural-network)
 3. [Optimizers](#optimizers)
 4. [Regularizers](#regularizers)
@@ -71,6 +72,29 @@ max_iter: Maximum iterations (default: 1000)
 lambda: L2 regularization strength (default: 0.001)
 
 tolerance: Convergence tolerance (default: 1e-4)
+
+**Decision Trees**
+
+The Python bindings include `DecisionTreeClassifier` for binary and multiclass
+classification and `DecisionTreeRegressor` for regression. Both support
+sample weights, missing values, integer-coded categorical features, feature
+importances, pruning, and tree inspection methods.
+
+```python
+import ml_core as ml
+
+tree = ml.DecisionTreeClassifier(max_depth=5, criterion="entropy")
+tree.fit(X_train, y_train)
+predictions = tree.predict(X_test)
+
+regressor = ml.DecisionTreeRegressor(max_depth=5)
+regressor.fit(X_train, y_regression)
+r2 = regressor.score(X_test, y_test)
+```
+
+See the [model binding reference](../pybinding/bindings/models/README.md) for
+parameters, limits, and method details.
+
 **Neural Network**
 ```cpp
 // Create network
