@@ -15,6 +15,7 @@ bindings/models/
 ├── decision_tree_regressor.h/cpp # DecisionTreeRegressor model
 ├── random_forest_classifier.h/cpp # RandomForestClassifier model
 ├── random_forest_regressor.h/cpp # RandomForestRegressor model
+├── isolation_forest.h/cpp # IsolationForest model
 └── neural_network.h/cpp # NeuralNetwork model
 
 
@@ -22,7 +23,8 @@ bindings/models/
 
 ### 1. Estimator (Base Class)
 
-Base class for all models providing common functionality.
+Base class for supervised models providing common functionality. Isolation
+Forest has a separate unsupervised API and does not inherit from `Estimator`.
 
 **Methods:**
 ```python
@@ -197,6 +199,31 @@ Positive returned thresholds can be used as `ccp_alpha` to include the
 corresponding pruning step; thresholds are compared at double precision.
 `ccp_alpha=0` leaves the grown tree unpruned.
 Unfitted models can be saved and loaded with their constructor parameters.
+
+### IsolationForest
+
+```python
+IsolationForest(n_estimators=100, max_samples=None, random_state=0, n_jobs=1)
+```
+
+`fit(X)` builds isolation trees from numeric, finite two-dimensional data with
+at least two rows. `anomaly_score(X)` returns a one-dimensional array: higher
+values indicate greater anomaly, not a probability. It requires the same
+number of features as training and rejects empty, NaN and infinite input.
+Threshold selection and binary decisions are left to the application.
+
+Each tree samples without replacement: `max_samples=None` uses `min(256, n)`;
+an explicit value must be at least 2 and is capped at the training row count.
+The maximum tree depth is `ceil(log2(sample_count))`, with a path-length
+correction for leaves containing multiple rows. Identical training rows yield
+uniform scores and cannot be distinguished. `n_jobs=1` is sequential; a
+positive count or `-1` trains trees in parallel. Scores are deterministic across
+worker counts for the same build, data and seed.
+
+`save(filename)` and `load(filename)` preserve fitted models, options and
+scores; saving requires a fitted model. A failed fit or load leaves the prior
+model intact. `is_fitted`, `n_estimators`, `max_samples`, `random_state` and
+`n_jobs` are read-only properties. The C++ API uses `max_samples=0` for auto.
 
 5. DecisionTreeRegressor
 

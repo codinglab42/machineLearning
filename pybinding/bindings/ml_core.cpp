@@ -14,6 +14,7 @@
 #include "models/decision_tree_regressor.h"
 #include "models/random_forest_classifier.h"
 #include "models/random_forest_regressor.h"
+#include "models/isolation_forest.h"
 #include "models/neural_network.h"
 
 // Layers
@@ -83,6 +84,7 @@ PYBIND11_MODULE(ml_core, m) {
     bind_decision_tree_regressor(m);
     bind_random_forest_classifier(m);
     bind_random_forest_regressor(m);
+    bind_isolation_forest(m);
     bind_neural_network(m);
     
     // ========================================================================

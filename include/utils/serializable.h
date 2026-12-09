@@ -143,8 +143,11 @@ public:
         }
         
         try {
-            uint32_t magic;
-            file.read(reinterpret_cast<char*>(&magic), sizeof(magic));
+            uint32_t magic = 0;
+            if (!file.read(reinterpret_cast<char*>(&magic), sizeof(magic))) {
+                throw ml_exception::DeserializationException(
+                    filename, "truncated file header", model.get_model_type());
+            }
             
             if (magic != SERIALIZATION_MAGIC) {
                 throw ml_exception::DeserializationException(
@@ -152,8 +155,11 @@ public:
                     model.get_model_type());
             }
             
-            uint32_t version;
-            file.read(reinterpret_cast<char*>(&version), sizeof(version));
+            uint32_t version = 0;
+            if (!file.read(reinterpret_cast<char*>(&version), sizeof(version))) {
+                throw ml_exception::DeserializationException(
+                    filename, "truncated file header", model.get_model_type());
+            }
             
             if (version != SERIALIZATION_VERSION) {
                 throw ml_exception::DeserializationException(

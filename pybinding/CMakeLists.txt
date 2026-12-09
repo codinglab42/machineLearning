@@ -33,6 +33,7 @@ set(BINDING_SOURCES
     bindings/models/decision_tree_regressor.cpp
     bindings/models/random_forest_classifier.cpp
     bindings/models/random_forest_regressor.cpp
+    bindings/models/isolation_forest.cpp
     bindings/models/neural_network.cpp
     
     # Layers

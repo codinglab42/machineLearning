@@ -15,6 +15,7 @@ set(ML_LIBRARY_SOURCES
     models/decision_tree_regressor.cpp
     models/random_forest_classifier.cpp
     models/random_forest_regressor.cpp
+    models/isolation_forest.cpp
     models/neural_network.cpp
     
     # Layers

@@ -16,6 +16,7 @@ A modern, high-performance machine learning library written in C++ with Python b
 - **Logistic Regression** (with L2 regularization)
 - **Decision Trees** (classification and regression; numeric and categorical features)
 - **Random Forests** (classification and regression with bootstrap aggregation)
+- **Isolation Forest** (unsupervised continuous anomaly scoring)
 - **Neural Networks** (fully connected, CNN, RNN)
 
 ### Neural Network Layers
@@ -139,6 +140,25 @@ predictions = forest_reg.predict(X_test)
 
 See the [Random Forest API reference](pybinding/bindings/models/README.md)
 for parameters and details.
+
+---
+
+## Isolation Forest
+
+`IsolationForest` fits dedicated isolation trees without labels. Higher
+`anomaly_score` values indicate more anomalous observations; selecting an
+operational alert threshold is the application's responsibility.
+
+```python
+forest = ml.IsolationForest(n_estimators=100, random_state=42)
+forest.fit(X_train)
+scores = forest.anomaly_score(X_test)
+forest.save("isolation_forest.bin")
+```
+
+By default each tree samples up to 256 training rows without replacement.
+Inputs must be finite; at least two training rows are required. See the
+[model API reference](pybinding/bindings/models/README.md) for details.
 
 ---
 
