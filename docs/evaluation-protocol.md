@@ -247,6 +247,70 @@ prediction CSV per rotation and preprocessing condition. C-MAPSS summaries
 require the per-seed `original/report.json` and `predictions.csv` from the
 earlier NASA benchmark.
 
+### Exploratory C-MAPSS RUL
+
+`benchmark_cmapss_rul.py` reuses the FD001 engine groups and validation
+prefixes above, but predicts uncapped remaining cycles instead of a binary
+label. The final available official-test observation is used for each engine;
+no censored trajectory end is treated as its failure. The constant baseline
+is the mean RUL of all training cycles; fixed Decision Tree and Random Forest
+regressors use the same features and training rows. No model or parameter is
+selected on test. Reported MAE, RMSE, over/underestimation counts and
+conditional mean magnitudes use one evaluation observation per engine.
+The same metrics are also reported by true RUL band: 1–30, 31–60, 61–90
+and over 90 cycles. Signed error is prediction minus true RUL; positive values
+are overestimates. Empty bands are explicitly marked undefined. These bands
+are a retrospective diagnostic, not information available at prediction time.
+
+The same previously inspected official test is reused for every seed, so
+these are exploratory results, not an independent confirmation or confidence
+interval. Training weights cycles rather than engines equally; validation
+prefixes have an artificial distribution and use eventual failure times
+offline. The simulated dataset has no shared fleet calendar.
+See the [exploratory results](./predictive-maintenance-results.md) for a
+versioned summary of the RUL and synthetic anomaly runs.
+
+```bash
+PYTHONPATH=build-dev/lib python scripts/benchmark_cmapss_rul.py \
+  --data-dir /path/to/cmapss --output-dir build-dev/cmapss-rul \
+  --seeds 42 43 44 45 46
+```
+
+### Synthetic anomaly baseline
+
+`benchmark_synthetic_anomaly.py` uses only the `gradual` synthetic generator:
+its degradation component begins at step 41 of each 64-step cycle and failure
+occurs at step 63. This known onset is synthetic ground truth, not a real
+failure annotation. For each existing observed-asset and unseen-asset split,
+fit the mean and population standard deviation of the five-step window mean
+using only training windows ending before onset. The score is the absolute
+z-score relative to that training-healthy distribution; compare it with a
+no-alarm baseline. The availability of reliably healthy training intervals is
+an explicit oracle assumption in this example.
+
+Select the score threshold on validation only: maximize detected events subject
+to at most **0.01 false episode starts per healthy prediction step**, breaking
+ties by fewer false episodes and then the higher threshold. A consecutive run
+of above-threshold predictions is an episode. A start before onset is a false
+alarm; a start from onset until immediately before failure detects the event.
+An episode starting before onset and continuing through it is not also a
+detection. There is no cooldown. The first four steps and failure step are not
+monitored; report event counts, false starts per monitored healthy step and
+delay from onset for detected events. Test is not guaranteed to satisfy the
+validation budget. Steps are not physical time units, and the small synthetic
+splits and five seeds do not establish industrial performance. This baseline
+is not an Isolation Forest or a validation of an unsupervised model in the
+library.
+
+```bash
+PYTHONPATH=build-dev/lib python scripts/benchmark_synthetic_anomaly.py \
+  --output-dir build-dev/synthetic-anomaly --seeds 42 43 44 45 46
+```
+
+Both commands require new output directories and save per-seed reports and
+prediction CSVs alongside summaries. Reports record data and source hashes,
+split and threshold details, and environment information.
+
 ## 6. Synthetic executable example
 
 The initial benchmark is a synthetic **failure classification** example, not
