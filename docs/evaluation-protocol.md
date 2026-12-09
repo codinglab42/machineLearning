@@ -145,7 +145,109 @@ coverage, sensitivity to splits and remaining limitations. A lab or synthetic
 result is not evidence that an alarm or maintenance decision is safe in a
 real plant.
 
-## 5. Initial executable example
+## 5. Exploratory NASA classification
+
+The separate `benchmark_nasa_classification.py` evaluates held-out assets on
+two NASA-hosted datasets. These experiments do not estimate prediction on the
+future of an already observed asset: the retrospective labels require the
+eventual failure or experiment outcome. Models use the same fixed baseline,
+Decision Tree and Random Forest configurations as the synthetic example;
+thresholds maximize validation F1. No learned scaling or per-asset baseline
+normalization is applied. Each seed has an original run and a control with
+training labels permuted within each training asset. Validation and test labels
+are unchanged. This control is diagnostic, not proof of no leakage.
+
+Pass explicit input directories and new output directories:
+
+```bash
+PYTHONPATH=build-dev/lib python scripts/benchmark_nasa_classification.py \
+  --dataset cmapss --data-dir /path/to/cmapss \
+  --horizon 30 --seeds 42 43 44 45 46 \
+  --output-dir build-dev/nasa-cmapss-fd001
+
+PYTHONPATH=build-dev/lib python scripts/benchmark_nasa_classification.py \
+  --dataset ims --data-dir /path/to/ims-feature-cache \
+  --seeds 42 43 44 45 46 --output-dir build-dev/nasa-ims-proxy
+```
+
+For **C-MAPSS FD001**, positive means RUL at most 30 cycles, evaluated before
+failure. Of the official training engines, a seeded 80% are used for fitting
+and 20% for validation. Each validation engine contributes one retrospectively
+selected prefix with RUL drawn uniformly from 1 to 125 cycles (limited by its
+length); this artificial distribution need not match deployment or test.
+The official test uses the final available observation and supplied RUL for
+each engine. Engine IDs and time are excluded from model features. The
+simulated trajectories lack a shared calendar, so this is an offline fleet
+comparison assuming training failures have already been observed.
+
+For **IMS**, the input consists of existing `ims_train_features.npz` and
+`ims_test_features.npz` caches. They are read only; feature extraction from
+raw vibrations is not reproduced here. Training uses `1st_test`, validation
+`2nd_test` and test `3rd_test`, checking their chronological ordering and
+bearing identities. The loader checks that cached labels match the existing
+proxy policy: the final 25% of each documented failed bearing is positive,
+and other observed samples are negative. These are retrospective proxy
+labels, not verified failure-onset times; nonfailed bearings are censored at
+the end of the experiment. Only one failed bearing is present in IMS
+validation and one in test.
+
+Each output has a `summary.json` and per-seed, per-control reports and CSVs
+containing split assignments, true labels and evaluation scores. The C-MAPSS
+seeds change training/validation engine membership and validation prefixes;
+the IMS split is fixed and only model/control randomness changes. Seeds reuse
+the same official or experimental test set, so their range is descriptive,
+not independent test uncertainty. The official C-MAPSS test and the IMS test
+experiment have also been used in prior exploratory analyses; do not treat
+these results as fresh confirmatory estimates. Report the two datasets
+separately. Neither simulated engines nor accelerated laboratory bearings
+validate an industrial alarm policy.
+
+### Exploratory robustness follow-up
+
+The separate `evaluate_nasa_robustness.py` compares IMS cached features with
+independently computed statistics for the first, middle and last raw
+acquisition of each experiment and all four bearings. It checks all raw
+timestamps against the cache, but does **not** reproduce every acquisition.
+It reports per-bearing feature quantiles, extrema and proxy prevalence; the
+loader rejects non-finite cached values.
+
+The comparison excludes the first 30 acquisitions of every bearing from
+both conditions. One condition uses raw features; the other subtracts the
+mean and divides by the population standard deviation of those first 30
+observations for each bearing and feature, replacing zero standard deviations
+with 1. This is a separate adaptation scenario requiring the initial history;
+there are no scores during warm-up. The same models and validation-only F1
+threshold rule are used in each condition. The report retains the fitted
+baselines, per-bearing scores, confusion matrices and proxy-label metrics.
+
+Three rotations assign one entire IMS experiment each to training, validation
+and test. The first is chronological; the others train or select using later
+experiments and are **not** deployment simulations. They describe sensitivity
+to the experiment, not independent samples or confirmatory performance. A
+proxy episode is a contiguous run of positive predictions in acquisition
+order; its start is counted according to the proxy label at that point. Gaps
+do not break runs, there is no cooldown or event matching, and starts in a
+proxy-negative interval are not verified real false alarms.
+
+The same command summarizes the validation engine IDs, selected prefixes,
+positive counts and thresholds from existing C-MAPSS runs, without retuning
+on their test results. Its source reports and prediction files are hashed.
+The previously viewed tests remain exploratory; these analyses cannot make
+them fresh holdouts.
+
+```bash
+PYTHONPATH=build-dev/lib python scripts/evaluate_nasa_robustness.py \
+  --data-dir /path/to/ims-feature-cache --raw-dir /path/to/ims-raw \
+  --cmapss-reports build-dev/nasa-cmapss-fd001 \
+  --output-dir build-dev/nasa-robustness --seed 42
+```
+
+The output directory must be new. It contains a summary and one report and
+prediction CSV per rotation and preprocessing condition. C-MAPSS summaries
+require the per-seed `original/report.json` and `predictions.csv` from the
+earlier NASA benchmark.
+
+## 6. Synthetic executable example
 
 The initial benchmark is a synthetic **failure classification** example, not
 an implementation of all tasks or evidence of generalization to real assets.
@@ -160,14 +262,15 @@ PYTHONPATH=build-dev/lib python scripts/benchmark_predictive_maintenance.py \
 The output directory must not already exist. The script writes `report.json`
 and one CSV per scenario. Each CSV records asset, cycle, window and target
 times, labels, features and split assignments, including excluded samples;
-validation and test rows also contain model scores and thresholded predictions.
+training rows include the labels used for fitting, while validation and test
+rows contain model scores and thresholded predictions.
 The report includes the generator and sample hashes, configuration, revision,
 binding hash, thresholds, confusion matrices, precision, recall, F1, average
 precision and precision-recall points, both overall and per asset. It also
 records undefined metrics and single-run fit and batched inference timings.
 
-The generator creates five independent run-to-failure cycles for each of 12
-assets, with one failure at the final step of every 64-step cycle. Features
+The default `gradual` generator creates five independent run-to-failure cycles
+for each of 12 assets, with one failure at the final step of every 64-step cycle. Features
 use a five-step window; the label is positive when failure occurs in the next
 four steps. The first four steps and the failure step of each cycle are not
 prediction times. Windows and targets never cross cycle boundaries. All assets
@@ -181,8 +284,59 @@ Decision Tree and a Random Forest use fixed configurations; each model's
 threshold maximizes F1 on validation, with the highest threshold breaking
 ties. No hyperparameter search, model selection, normalization or adaptation
 to unseen assets is performed. Scores are not claimed to be calibrated.
-There is one synthetic generator and one split per scenario, without rolling
-origins or repeated seeds. Timings are a single measurement without warm-up;
+The command above runs one seed and one split per scenario. Timings are a
+single measurement without warm-up;
 the report records nearby CMake cache options when available, but the cache
 may not match the compiled binding. Verify the build configuration separately.
 These limitations prevent broader performance conclusions.
+
+### Repeated splits and negative control
+
+To run paired original and shuffled-label experiments across several seeds and
+two chronological cutoffs, use a new output directory:
+
+```bash
+PYTHONPATH=build-dev/lib python scripts/benchmark_predictive_maintenance.py \
+  --seeds 42 43 44 45 46 \
+  --output-dir build-dev/predictive-maintenance-repeated
+```
+
+For each seed the script tests both 2 and 3 training cycles, followed by one
+validation and one test cycle. Later cycles, if any, are excluded. The seed
+changes the generated observations, model random state and unseen-asset
+assignment together; these effects are not separated. Each run checks window
+and target bounds, label availability, event isolation and the scenario's
+asset constraints before training.
+
+The control permutes **training labels only**, separately within each
+asset-cycle and with a recorded deterministic seed. Features, validation and
+test labels remain unchanged. Models are trained again and their thresholds
+are selected on the same validation split. The control disrupts the
+training-time association, but is diagnostic rather than a proof that leakage
+is absent: overlapping windows and validation-based threshold selection can
+still produce apparent signal by chance.
+
+`summary.json` reports each paired test result and the mean, minimum and maximum
+for original results, shuffled results and their paired differences, grouped
+by cutoff, scenario, model and metric. Undefined values are counted and
+excluded from those descriptive aggregates. Individual runs retain their CSVs
+and full reports. Runs share trajectories or split structure and are not
+independent confidence samples.
+
+### Second synthetic dataset
+
+The `regime_shift` dataset retains the same assets, failure schedule, split
+rules and target, but generates different signals: alternating operating
+regimes, randomly varying degradation onset, higher noise and random spikes.
+Run it separately using the same seeds:
+
+```bash
+PYTHONPATH=build-dev/lib python scripts/benchmark_predictive_maintenance.py \
+  --dataset regime_shift --seeds 42 43 44 45 46 \
+  --output-dir build-dev/predictive-maintenance-regime-shift
+```
+
+Keep its summaries separate from `gradual`. Both datasets use the same
+simplified failure schedule and feature construction, and neither represents
+real plant data. Results from these two synthetic scenarios are not industrial
+validation.
