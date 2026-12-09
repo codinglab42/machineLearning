@@ -17,8 +17,8 @@
 7. [Examples](#examples)
 8. [API Reference](#api-reference)
 
-For predictive maintenance experiments, see the
-[evaluation protocol](evaluation-protocol.md).
+Predictive maintenance experiments are maintained in the companion
+[predictive_maintenance project](https://github.com/codinglab42/predictive_maintenance).
 
 ## Installation
 
