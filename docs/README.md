@@ -17,6 +17,9 @@
 7. [Examples](#examples)
 8. [API Reference](#api-reference)
 
+For predictive maintenance experiments, see the
+[evaluation protocol](evaluation-protocol.md).
+
 ## Installation
 
 ### C++ (static library)

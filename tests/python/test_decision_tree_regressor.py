@@ -51,6 +51,31 @@ class TestDecisionTreeRegressor(unittest.TestCase):
         with self.assertRaises(ValueError):
             tree.fit(np.arange(11.0).reshape(-1, 1), np.arange(11.0) % 2)
 
+    def test_numeric_missing_values_are_routed(self) -> None:
+        X = np.array([[0.0], [1.0], [2.0], [3.0], [np.nan], [np.nan]])
+        y = np.array([0.0, 0.0, 10.0, 10.0, 0.0, 0.0])
+        tree = ml.DecisionTreeRegressor(max_depth=1)
+        tree.fit(X, y)
+        np.testing.assert_array_equal(tree.predict(X), y)
+        self.assertEqual(tree.predict(np.array([[np.nan]]))[0], 0.0)
+
+        train_X = np.array([[0.0], [1.0], [2.0], [3.0]])
+        train_y = np.array([0.0, 10.0, 10.0, 10.0])
+        tree.fit(train_X, train_y)
+        self.assertEqual(tree.predict(np.array([[np.nan]]))[0], 10.0)
+
+    def test_ungrouped_categorical_split_with_missing_values(self) -> None:
+        X = np.array([[0.0], [1.0], [2.0], [np.nan]])
+        y = np.array([10.0, 0.0, 0.0, 10.0])
+        tree = ml.DecisionTreeRegressor(categorical_features=[0], max_depth=1)
+        tree.fit(X, y)
+
+        np.testing.assert_array_equal(tree.predict(X), y)
+        queries = np.array([[0.0], [2.0], [99.0], [np.nan]])
+        np.testing.assert_array_equal(
+            tree.predict(queries), np.array([10.0, 0.0, 0.0, 10.0])
+        )
+
     def test_validation_and_limits(self) -> None:
         X = np.arange(4.0).reshape(-1, 1)
         y = np.array([0.0, 1.0, 2.0, 3.0])

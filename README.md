@@ -169,6 +169,10 @@ times compare these configurations, not the models' general performance. See
 the [benchmark summary](docs/performance_results/2026-12-02-head-to-head/summary.md)
 for full results, environment, baselines, and limitations.
 
+For predictive maintenance comparisons, see the separate
+[evaluation protocol](docs/evaluation-protocol.md). The benchmarks above do not
+implement that protocol.
+
 ---
 
 ## 🚀 Installation

@@ -248,6 +248,23 @@ class TestRandomForestRegressor(unittest.TestCase):
         self.assertTrue(np.all(np.isnan(model.oob_prediction_[~covered])))
         self.assertTrue(np.isfinite(model.oob_score_))
 
+    def test_oob_score_is_nan_when_only_one_row_is_covered(self) -> None:
+        X = np.array([[0.0], [1.0]])
+        y = np.array([2.0, 5.0])
+        model = ml.RandomForestRegressor(
+            n_estimators=1,
+            sample_ratio=0.5,
+            random_state=53,
+            oob_score=True,
+        )
+        model.fit(X, y)
+
+        covered = np.isfinite(model.oob_prediction_)
+        self.assertEqual(np.count_nonzero(covered), 1)
+        self.assertTrue(np.all(np.isfinite(model.oob_prediction_[covered])))
+        self.assertTrue(np.all(np.isnan(model.oob_prediction_[~covered])))
+        self.assertTrue(np.isnan(model.oob_score_))
+
     def test_rare_positive_sample_weights_with_small_bootstrap_ratio(self) -> None:
         rows = 256
         X = np.arange(rows, dtype=float).reshape(-1, 1)
