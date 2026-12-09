@@ -232,7 +232,7 @@ sudo apt-get install build-essential cmake python3-dev libeigen3-dev
 
    # Or build a wheel, then install it
    python -m pip wheel . --no-deps --wheel-dir dist
-   python -m pip install dist/ml_core-4.4.0-*.whl
+   python -m pip install dist/ml_core-4.5.0-*.whl
 ```
 
 ### Upgrading from 3.0.0
