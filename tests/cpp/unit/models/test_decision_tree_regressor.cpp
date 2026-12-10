@@ -8,6 +8,27 @@
 #include <limits>
 #include <sstream>
 
+namespace {
+
+class RegressorWithLearningRate : public models::DecisionTreeRegressor {
+public:
+    void set_learning_rate(double value) override { learning_rate_ = value; }
+    double get_learning_rate() const override { return learning_rate_; }
+
+private:
+    double learning_rate_ = 0.1;
+};
+
+}  // namespace
+
+TEST(EstimatorTest, LearningRateDispatchesThroughBaseReference) {
+    RegressorWithLearningRate model;
+    models::Estimator& estimator = model;
+    EXPECT_DOUBLE_EQ(estimator.get_learning_rate(), 0.1);
+    estimator.set_learning_rate(0.2);
+    EXPECT_DOUBLE_EQ(estimator.get_learning_rate(), 0.2);
+}
+
 TEST(DecisionTreeRegressorTest, FitsNumericTargetsAndComputesPath) {
     Eigen::MatrixXd X(4, 2);
     X << 0, 7, 1, 7, 2, 7, 3, 7;

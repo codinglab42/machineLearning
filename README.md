@@ -243,6 +243,12 @@ for example invalid parameters now raise `ValueError` rather than `RuntimeError`
 Version 4 can read older neural-network saves, subject to the limitations
 described below, but saves in the new format require the updated library.
 
+### Unreleased C++ ABI change
+
+`Estimator::get_learning_rate()` is now virtual. Rebuild C++ clients and
+bindings against this version; binaries built against earlier versions are
+not ABI-compatible.
+
 ---
 
 ## 📖 Examples

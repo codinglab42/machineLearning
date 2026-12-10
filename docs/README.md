@@ -20,6 +20,26 @@
 Predictive maintenance experiments are maintained in the companion
 [predictive_maintenance project](https://github.com/codinglab42/predictive_maintenance).
 
+## Development by release
+
+The historical notes are retrospective and not exhaustive; they link to the
+commits or tags used as evidence. The 4.6.0 document describes planned work.
+
+- [3.0.0: architecture and bindings](development/3.0.0/architettura.md)
+- [4.0.0: neural networks and reproducibility](development/4.0.0/rete-neurale.md)
+- [4.1.0: decision tree classifier](development/4.1.0/decision-tree-classifier.md)
+  - [Mathematics and test reviews](development/4.1.0/audit-matematica.md)
+  - [Decision Tree design consultations](development/4.1.0/audit-progettazione-decision-tree.md)
+- [4.2.0: decision trees](development/4.2.0/alberi-decisionali.md)
+- [4.3.0: random forests](development/4.3.0/random-forest.md)
+- [4.4.0: random forests, OOB and parallelism](development/4.4.0/random-forest-oob.md)
+  - [Roadmap consultation](development/4.4.0/consultazione-roadmap.md)
+- [4.5.0: Isolation Forest](development/4.5.0/isolation-forest.md)
+  - [Decision Tree and Random Forest reviews](development/4.5.0/audit-alberi-foreste.md)
+  - [Isolation Forest design consultation](development/4.5.0/audit-progettazione-isolation-forest.md)
+- [4.6.0: Gradient Boosting design](development/4.6.0/gradient-boosting.md)
+  - [Gradient Boosting design consultation](development/4.6.0/audit-progettazione-gradient-boosting.md)
+
 ## Installation
 
 ### C++ (static library)

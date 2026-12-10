@@ -33,7 +33,7 @@ namespace models {
 
         // Metodi comuni per optimizer
         virtual void set_learning_rate(double lr);
-        double get_learning_rate() const;
+        virtual double get_learning_rate() const;
         virtual void set_optimizer(OptimizerType type, double learning_rate);
         
 
