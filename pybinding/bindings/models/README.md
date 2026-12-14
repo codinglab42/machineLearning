@@ -245,6 +245,29 @@ feature importances, `decision_path`, `export_text`, and
 and 0 otherwise; with fewer than two samples it returns NaN. Models support
 `save` and `load`.
 
+GradientBoostingRegressor and GradientBoostingClassifier (in development)
+
+```python
+GradientBoostingRegressor(n_estimators=100, learning_rate=0.1, max_depth=3,
+                          min_samples_split=2, min_samples_leaf=1)
+GradientBoostingClassifier(n_estimators=100, learning_rate=0.1, max_depth=3,
+                           min_samples_split=2, min_samples_leaf=1)
+```
+
+Fit regression trees sequentially to first-order residuals: squared-error
+for regression and binary log-loss for classification.
+`n_estimators >= 1`, `0 < learning_rate <= 1`, `max_depth >= -1`,
+`min_samples_split >= 2`, and `min_samples_leaf >= 1`. The learning rate
+cannot be changed after fitting. `fit(X, y, sample_weight=None)` accepts
+finite non-negative weights with positive total; `y` and weights accept
+shapes `(n,)` or `(n, 1)`. Feature `NaN` values are routed by each tree;
+infinite features and non-finite targets are rejected. `predict` returns
+shape `(n,)`; `score` returns unweighted R² or classification accuracy.
+The classifier requires exactly two finite classes, each with positive
+weight, and exposes sorted `classes_` and `predict_proba(X)` with shape
+`(n, 2)`. Probabilities are not guaranteed to be calibrated.
+Models support `save` and `load`.
+
 6. RandomForestClassifier
 
 ```python

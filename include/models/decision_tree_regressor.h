@@ -42,6 +42,8 @@ public:
 
     Eigen::VectorXd feature_importances() const;
     bool is_fitted() const { return fitted_; }
+    /** Number of training features, or zero before fitting. */
+    Eigen::Index n_features() const { return n_features_; }
     int max_depth() const { return max_depth_; }
     int min_samples_split() const { return min_samples_split_; }
     int min_samples_leaf() const { return min_samples_leaf_; }

@@ -1,0 +1,270 @@
+{
+  "protocol": {
+    "seed": 42,
+    "samples": 600,
+    "features": 5,
+    "split_sizes": [
+      360,
+      120,
+      120
+    ],
+    "parameter_grid": [
+      {
+        "n_estimators": 20,
+        "max_depth": 2
+      },
+      {
+        "n_estimators": 20,
+        "max_depth": 3
+      },
+      {
+        "n_estimators": 50,
+        "max_depth": 2
+      },
+      {
+        "n_estimators": 50,
+        "max_depth": 3
+      }
+    ],
+    "selection": "minimum validation RMSE or log-loss; refit on train+validation",
+    "timing": "one fit and one batch prediction; no warmup or repeated runs",
+    "memory": "not measured",
+    "scope": "synthetic iid data; not a predictive-maintenance evaluation",
+    "external_implementations": "algorithms and unspecified defaults may differ"
+  },
+  "environment": {
+    "python": "3.11.14",
+    "platform": "Linux-6.12.0-264.24.1.el10_3.x86_64-x86_64-with-glibc2.39",
+    "numpy": "2.2.6",
+    "ml_core_version": "4.5.0",
+    "ml_core_path": "/home/devel/ai-lab/projects/ai-devel/machineLearning/build-dev/lib/ml_core.cpython-311-x86_64-linux-gnu.so",
+    "ml_core_sha256": "60e75d6ab2f38f6d62655b898cd11d50632d6f3459d9484a53ff2cb38b026c1b",
+    "cmake_build_type": "Release",
+    "benchmark_sha256": "774bef45f2c2f3b52ad5e186bd24872d83538f9420132f082f48f1edc9bb603b",
+    "git_revision": "5cef63b2de5dd38ca22574f7095606cf9911f7c0",
+    "git_dirty": true,
+    "threads": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "optional_versions": {
+      "scikit-learn": "1.7.2",
+      "xgboost": "3.1.1"
+    }
+  },
+  "results": {
+    "regression": {
+      "constant baseline": {
+        "test": {
+          "r2": -0.026394778702268473,
+          "mae": 0.7665046924981581,
+          "rmse": 1.043856190299117
+        },
+        "train_seconds": null,
+        "inference_seconds": 2.3643000531592406e-05
+      },
+      "ml_core GradientBoosting": {
+        "parameters": {
+          "n_estimators": 50,
+          "max_depth": 3
+        },
+        "validation": {
+          "r2": 0.9487360119036337,
+          "mae": 0.1618756295392387,
+          "rmse": 0.20685299209933203
+        },
+        "test": {
+          "r2": 0.9245124619183376,
+          "mae": 0.18372848702907923,
+          "rmse": 0.2830877553383088
+        },
+        "train_seconds": 0.06238489299903449,
+        "inference_seconds": 0.00022236599943425972,
+        "fixed_parameters": {
+          "learning_rate": 0.1,
+          "min_samples_split": 2,
+          "min_samples_leaf": 1
+        }
+      },
+      "ml_core RandomForest": {
+        "parameters": {
+          "n_estimators": 50,
+          "max_depth": 3
+        },
+        "validation": {
+          "r2": 0.3906597256975334,
+          "mae": 0.5574376746611497,
+          "rmse": 0.7131576653082721
+        },
+        "test": {
+          "r2": 0.42654265684014125,
+          "mae": 0.5662172467228611,
+          "rmse": 0.7802504235853054
+        },
+        "train_seconds": 0.012284509000892285,
+        "inference_seconds": 0.007708088998697349,
+        "fixed_parameters": {
+          "random_state": 42,
+          "n_jobs": 1,
+          "bootstrap": true,
+          "max_features": "auto",
+          "sample_ratio": 1.0,
+          "min_samples_split": 2,
+          "min_samples_leaf": 1
+        }
+      },
+      "scikit-learn GradientBoosting": {
+        "parameters": {
+          "n_estimators": 50,
+          "max_depth": 3
+        },
+        "validation": {
+          "r2": 0.9488097391145878,
+          "mae": 0.16174439559233872,
+          "rmse": 0.20670419191779776
+        },
+        "test": {
+          "r2": 0.9241470313595772,
+          "mae": 0.18391450802886158,
+          "rmse": 0.2837721333422102
+        },
+        "train_seconds": 0.18753305199970782,
+        "inference_seconds": 0.0003521510006976314,
+        "fixed_parameters": {
+          "learning_rate": 0.1,
+          "random_state": 42
+        }
+      },
+      "XGBoost": {
+        "parameters": {
+          "n_estimators": 50,
+          "max_depth": 3
+        },
+        "validation": {
+          "r2": 0.9378424078828396,
+          "mae": 0.17609255771476448,
+          "rmse": 0.22777324223907108
+        },
+        "test": {
+          "r2": 0.9141223021093283,
+          "mae": 0.18371181135180112,
+          "rmse": 0.3019420858638228
+        },
+        "train_seconds": 0.013332739999896148,
+        "inference_seconds": 0.0008522629996150499,
+        "fixed_parameters": {
+          "learning_rate": 0.1,
+          "random_state": 42,
+          "n_jobs": 1
+        }
+      }
+    },
+    "classification": {
+      "constant baseline": {
+        "test": {
+          "accuracy": 0.49166666666666664,
+          "log_loss": 0.6968447116695599,
+          "average_precision": 0.5083333333333333
+        },
+        "train_seconds": null,
+        "inference_seconds": 2.3235999833559617e-05
+      },
+      "ml_core GradientBoosting": {
+        "parameters": {
+          "n_estimators": 50,
+          "max_depth": 3
+        },
+        "validation": {
+          "accuracy": 0.875,
+          "log_loss": 0.3629968370213439,
+          "average_precision": 0.956439495463435
+        },
+        "test": {
+          "accuracy": 0.9083333333333333,
+          "log_loss": 0.34135488656912066,
+          "average_precision": 0.9627570048225136
+        },
+        "train_seconds": 0.07609126399984234,
+        "inference_seconds": 0.0001909080001496477,
+        "fixed_parameters": {
+          "learning_rate": 0.1,
+          "min_samples_split": 2,
+          "min_samples_leaf": 1
+        }
+      },
+      "ml_core RandomForest": {
+        "parameters": {
+          "n_estimators": 20,
+          "max_depth": 3
+        },
+        "validation": {
+          "accuracy": 0.8916666666666667,
+          "log_loss": 0.3483648841947931,
+          "average_precision": 0.9560837336811339
+        },
+        "test": {
+          "accuracy": 0.9166666666666666,
+          "log_loss": 0.3069450616376264,
+          "average_precision": 0.9796126447784974
+        },
+        "train_seconds": 0.009699485999590252,
+        "inference_seconds": 0.00014127299982646946,
+        "fixed_parameters": {
+          "random_state": 42,
+          "n_jobs": 1,
+          "bootstrap": true,
+          "max_features": "auto",
+          "sample_ratio": 1.0,
+          "min_samples_split": 2,
+          "min_samples_leaf": 1
+        }
+      },
+      "scikit-learn GradientBoosting": {
+        "parameters": {
+          "n_estimators": 50,
+          "max_depth": 2
+        },
+        "validation": {
+          "accuracy": 0.8916666666666667,
+          "log_loss": 0.2440149899508876,
+          "average_precision": 0.9546104465318758
+        },
+        "test": {
+          "accuracy": 0.9166666666666666,
+          "log_loss": 0.21810941044733412,
+          "average_precision": 0.9776396240197134
+        },
+        "train_seconds": 0.08350387600148679,
+        "inference_seconds": 0.0004703459999291226,
+        "fixed_parameters": {
+          "learning_rate": 0.1,
+          "random_state": 42
+        }
+      },
+      "XGBoost": {
+        "parameters": {
+          "n_estimators": 50,
+          "max_depth": 3
+        },
+        "validation": {
+          "accuracy": 0.875,
+          "log_loss": 0.2380423388084214,
+          "average_precision": 0.9610917057509297
+        },
+        "test": {
+          "accuracy": 0.9083333333333333,
+          "log_loss": 0.20967395355514784,
+          "average_precision": 0.9682887754807283
+        },
+        "train_seconds": 0.04864370499853976,
+        "inference_seconds": 0.0010191100009251386,
+        "fixed_parameters": {
+          "learning_rate": 0.1,
+          "random_state": 42,
+          "n_jobs": 1
+        }
+      }
+    }
+  }
+}

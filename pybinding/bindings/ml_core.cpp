@@ -12,6 +12,8 @@
 #include "models/logistic_regression.h"
 #include "models/decision_tree_classifier.h"
 #include "models/decision_tree_regressor.h"
+#include "models/gradient_boosting_regressor.h"
+#include "models/gradient_boosting_classifier.h"
 #include "models/random_forest_classifier.h"
 #include "models/random_forest_regressor.h"
 #include "models/isolation_forest.h"
@@ -82,6 +84,8 @@ PYBIND11_MODULE(ml_core, m) {
     bind_logistic_regression(m);
     bind_decision_tree_classifier(m);
     bind_decision_tree_regressor(m);
+    bind_gradient_boosting_regressor(m);
+    bind_gradient_boosting_classifier(m);
     bind_random_forest_classifier(m);
     bind_random_forest_regressor(m);
     bind_isolation_forest(m);

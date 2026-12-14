@@ -73,6 +73,8 @@ add_ml_test(test_linear_regression_model unit/models/test_linear_regression_mode
 add_ml_test(test_logistic_regression_model unit/models/test_logistic_regression_model.cpp)
 add_ml_test(test_decision_tree_classifier unit/models/test_decision_tree_classifier.cpp)
 add_ml_test(test_decision_tree_regressor unit/models/test_decision_tree_regressor.cpp)
+add_ml_test(test_gradient_boosting_regressor unit/models/test_gradient_boosting_regressor.cpp)
+add_ml_test(test_gradient_boosting_classifier unit/models/test_gradient_boosting_classifier.cpp)
 add_ml_test(test_random_forest unit/models/test_random_forest.cpp)
 add_ml_test(test_isolation_forest unit/models/test_isolation_forest.cpp)
 add_ml_test(test_neural_network_model unit/models/test_neural_network_model.cpp)

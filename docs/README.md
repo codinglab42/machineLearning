@@ -9,6 +9,7 @@
    - [Logistic Regression](#logistic-regression)
    - [Decision Trees](#decision-trees)
    - [Random Forests](#random-forests)
+   - [Gradient Boosting](#gradient-boosting)
    - [Neural Network](#neural-network)
 3. [Optimizers](#optimizers)
 4. [Regularizers](#regularizers)
@@ -117,6 +118,14 @@ predictions = forest.predict(X_test)
 
 See the [model binding reference](../pybinding/bindings/models/README.md) for
 regressor usage and all configuration options.
+
+### Gradient Boosting
+
+`GradientBoostingRegressor` and the binary `GradientBoostingClassifier`
+fit regression trees sequentially. Both support sample weights, `NaN`
+features and serialization. See the
+[model binding reference](../pybinding/bindings/models/README.md) for
+parameters and limitations.
 
 **Neural Network**
 ```cpp

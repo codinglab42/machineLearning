@@ -102,6 +102,34 @@ TEST(DecisionTreeRegressorTest, MissingAndGroupedCategoriesSurviveSerialization)
     EXPECT_TRUE(restored.predict(X).isApprox(y));
 }
 
+TEST(DecisionTreeRegressorTest, FeatureCountTracksFitAndDeserialization) {
+    Eigen::MatrixXd X(3, 2);
+    X << 0, 3, 1, 4, 2, 5;
+    Eigen::VectorXd y(3);
+    y << 0, 1, 2;
+    models::DecisionTreeRegressor model;
+    EXPECT_EQ(model.n_features(), 0);
+    model.fit(X, y);
+
+    std::stringstream stream;
+    model.serialize_binary(stream);
+    models::DecisionTreeRegressor restored;
+    restored.deserialize_binary(stream);
+    EXPECT_EQ(restored.n_features(), 2);
+    EXPECT_TRUE(restored.predict(X).isApprox(model.predict(X)));
+
+    std::string truncated = stream.str();
+    truncated.pop_back();
+    std::stringstream invalid(truncated);
+    EXPECT_THROW(restored.deserialize_binary(invalid),
+                 ml_exception::DeserializationException);
+    EXPECT_EQ(restored.n_features(), 2);
+    EXPECT_TRUE(restored.predict(X).isApprox(model.predict(X)));
+
+    restored.fit(X.leftCols(1), y);
+    EXPECT_EQ(restored.n_features(), 1);
+}
+
 TEST(DecisionTreeRegressorTest, GrowthAndPruningLimits) {
     Eigen::MatrixXd X(8, 1);
     X << 0, 1, 2, 3, 4, 5, 6, 7;

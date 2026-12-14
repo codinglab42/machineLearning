@@ -31,6 +31,8 @@ set(BINDING_SOURCES
     bindings/models/logistic_regression.cpp
     bindings/models/decision_tree_classifier.cpp
     bindings/models/decision_tree_regressor.cpp
+    bindings/models/gradient_boosting_regressor.cpp
+    bindings/models/gradient_boosting_classifier.cpp
     bindings/models/random_forest_classifier.cpp
     bindings/models/random_forest_regressor.cpp
     bindings/models/isolation_forest.cpp

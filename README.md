@@ -16,6 +16,7 @@ A modern, high-performance machine learning library written in C++ with Python b
 - **Logistic Regression** (with L2 regularization)
 - **Decision Trees** (classification and regression; numeric and categorical features)
 - **Random Forests** (classification and regression with bootstrap aggregation)
+- **Gradient Boosting** (regression and binary classification)
 - **Isolation Forest** (unsupervised continuous anomaly scoring)
 - **Neural Networks** (fully connected, CNN, RNN)
 
@@ -98,6 +99,28 @@ probabilities = tree.predict_proba(X_test)
 regressor = ml.DecisionTreeRegressor(max_depth=5)
 regressor.fit(X_train, y_regression)
 r2 = regressor.score(X_test, y_test)
+```
+
+---
+
+## Gradient Boosting
+
+`GradientBoostingRegressor` and the binary `GradientBoostingClassifier` train
+regression trees sequentially on first-order residuals, using squared-error
+and log-loss respectively. Both accept optional sample weights and `NaN`
+features, and support `save` and `load`. Training is deterministic for the
+same build, data and parameters. Categorical feature handling, subsampling,
+early stopping and multiclass classification are not provided.
+Classifier probabilities are not guaranteed to be calibrated.
+
+```python
+model = ml.GradientBoostingRegressor(n_estimators=100, learning_rate=0.1, max_depth=3)
+model.fit(X_train, y_regression)
+predictions = model.predict(X_test)
+
+classifier = ml.GradientBoostingClassifier(n_estimators=100, max_depth=3)
+classifier.fit(X_train, y_classification)
+probabilities = classifier.predict_proba(X_test)
 ```
 
 ---
@@ -232,7 +255,7 @@ sudo apt-get install build-essential cmake python3-dev libeigen3-dev
 
    # Or build a wheel, then install it
    python -m pip wheel . --no-deps --wheel-dir dist
-   python -m pip install dist/ml_core-4.5.0-*.whl
+   python -m pip install dist/ml_core-4.6.0-*.whl
 ```
 
 ### Upgrading from 3.0.0
@@ -467,8 +490,25 @@ pytest tests/python/
 
 ### Performance benchmarks
 
-The benchmarks are opt-in and do not require Google Test or Python bindings.
-Build and run them sequentially:
+The separate Gradient Boosting benchmark uses the Python binding and NumPy;
+scikit-learn and XGBoost are optional comparisons. It selects parameters on a
+validation split and evaluates once on a held-out test split:
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  PYTHONPATH="$PWD/build-dev/lib" python scripts/benchmark_gradient_boosting.py \
+  --output docs/performance_results/my-gradient-boosting-run.json
+```
+
+The output file must not already exist. The
+[initial results](docs/performance_results/2026-12-14-gradient-boosting.json)
+are from a development build reporting version 4.5.0 with uncommitted changes,
+not a 4.6.0 release. These single-run timings and synthetic IID datasets do
+not establish industrial performance; the implementations also differ in
+algorithm and defaults.
+
+The following C++ benchmarks are opt-in and do not require Google Test or
+Python bindings. Build and run them sequentially:
 
 ```bash
 cmake -S . -B build/benchmarks -DCMAKE_BUILD_TYPE=Release \
