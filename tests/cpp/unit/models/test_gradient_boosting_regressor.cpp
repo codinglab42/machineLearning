@@ -9,6 +9,27 @@
 #include <limits>
 #include <sstream>
 
+TEST(GradientBoostingRegressorTest, CategoricalValidationAndStoppingRoundTrip) {
+    Eigen::MatrixXd X(2, 1);
+    X << 0, 1;
+    Eigen::MatrixXd X_val(2, 1);
+    X_val << 99, 0;
+    Eigen::VectorXd y(2), reversed(2);
+    y << 0, 1;
+    reversed << 1, 0;
+    models::GradientBoostingRegressor model(3, 0.1, 1, 2, 1, {0}, 2, 10.0);
+    model.fit(X, y, X_val, reversed);
+    EXPECT_TRUE(model.is_fitted());
+    EXPECT_EQ(model.fitted_stages(), 0U);
+    EXPECT_TRUE(model.predict(X).isApprox(Eigen::VectorXd::Constant(2, 0.5)));
+    std::stringstream stream;
+    model.serialize_binary(stream);
+    models::GradientBoostingRegressor restored;
+    restored.deserialize_binary(stream);
+    EXPECT_EQ(restored.fitted_stages(), 0U);
+    EXPECT_TRUE(restored.predict(X).isApprox(model.predict(X)));
+}
+
 TEST(GradientBoostingRegressorTest, ComputesSequentialWeightedResiduals) {
     Eigen::MatrixXd X(2, 1);
     X << 0, 1;

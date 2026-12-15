@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(ML_Library VERSION 4.6.0 LANGUAGES CXX)
+project(ML_Library VERSION 4.7.0 LANGUAGES CXX)
 
 # ============================================================================
 # OPZIONI DI CONFIGURAZIONE

@@ -117,3 +117,31 @@ TEST(GradientBoostingClassifierTest, StableForExtremelyUnbalancedWeights) {
     EXPECT_NEAR(probabilities(0, 0) + probabilities(0, 1), 1.0, 1e-15);
     EXPECT_DOUBLE_EQ(probabilities(1, 1), 1.0);
 }
+
+TEST(GradientBoostingClassifierTest, MulticlassCategoricalEarlyStoppingAndRoundTrip) {
+    Eigen::MatrixXd X(3, 1);
+    X << 0, 1, 2;
+    Eigen::MatrixXd X_val(3, 1);
+    X_val << 99, 1, 0;
+    Eigen::VectorXd y(3), reversed(3);
+    y << 2, 7, 12;
+    reversed << 12, 2, 7;
+    models::GradientBoostingClassifier model(3, 0.3, 1, 2, 1, {0}, 2);
+    model.fit(X, y, X_val, reversed);
+    EXPECT_EQ(model.fitted_stages(), 0U);
+    EXPECT_EQ(model.tree_count(), 0U);
+    EXPECT_TRUE(model.predict_proba(X).isApprox(Eigen::MatrixXd::Constant(3, 3, 1.0 / 3.0)));
+
+    std::stringstream stream;
+    model.serialize_binary(stream);
+    models::GradientBoostingClassifier restored;
+    restored.deserialize_binary(stream);
+    EXPECT_TRUE(restored.classes().isApprox(y));
+    EXPECT_TRUE(restored.predict_proba(X).isApprox(model.predict_proba(X)));
+    EXPECT_EQ(restored.categorical_features(), std::vector<Eigen::Index>({0}));
+
+    model.fit(X, y, X, y);
+    EXPECT_GT(model.fitted_stages(), 0U);
+    EXPECT_EQ(model.tree_count(), model.fitted_stages() * 3);
+    EXPECT_TRUE(model.predict(X).isApprox(y));
+}

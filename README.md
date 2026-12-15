@@ -105,12 +105,13 @@ r2 = regressor.score(X_test, y_test)
 
 ## Gradient Boosting
 
-`GradientBoostingRegressor` and the binary `GradientBoostingClassifier` train
+`GradientBoostingRegressor` and `GradientBoostingClassifier` train
 regression trees sequentially on first-order residuals, using squared-error
 and log-loss respectively. Both accept optional sample weights and `NaN`
 features, and support `save` and `load`. Training is deterministic for the
-same build, data and parameters. Categorical feature handling, subsampling,
-early stopping and multiclass classification are not provided.
+same build, data and parameters. The classifier supports binary and multiclass
+targets. Optional early stopping uses an explicitly supplied validation set;
+categorical columns use integer codes. Subsampling is not provided.
 Classifier probabilities are not guaranteed to be calibrated.
 
 ```python
@@ -121,7 +122,31 @@ predictions = model.predict(X_test)
 classifier = ml.GradientBoostingClassifier(n_estimators=100, max_depth=3)
 classifier.fit(X_train, y_classification)
 probabilities = classifier.predict_proba(X_test)
+
+# X_train and X_val must be independently split before training.
+classifier = ml.GradientBoostingClassifier(
+    n_estimators=100, n_iter_no_change=5, tol=1e-4, categorical_features=[0]
+)
+classifier.fit(X_train, y_classification, X_val=X_val, y_val=y_val)
+print(classifier.n_estimators_)  # retained boosting stages
 ```
+
+Categorical columns contain integer codes or `NaN`; string encoding is the
+caller's responsibility and must remain consistent at inference. Each split
+compares one category with the rest; an unseen integer follows the nonmatching
+branch. Early stopping minimizes validation loss and can retain zero stages
+when the initial prediction is best. Probability columns follow sorted
+`classes_`. Models saved by 4.6.0 can be read by the new implementation;
+older versions cannot necessarily read new model formats.
+
+The development benchmark for explicit validation and multiclass boosting is:
+
+```bash
+PYTHONPATH="$PWD/build-dev/lib" python scripts/benchmark_gradient_boosting_470.py
+```
+
+It uses synthetic data and reports peak memory for the entire process, not
+per model; it does not establish industrial performance.
 
 ---
 
@@ -255,7 +280,7 @@ sudo apt-get install build-essential cmake python3-dev libeigen3-dev
 
    # Or build a wheel, then install it
    python -m pip wheel . --no-deps --wheel-dir dist
-   python -m pip install dist/ml_core-4.6.0-*.whl
+   python -m pip install dist/ml_core-4.7.0-*.whl
 ```
 
 ### Upgrading from 3.0.0
@@ -266,11 +291,13 @@ for example invalid parameters now raise `ValueError` rather than `RuntimeError`
 Version 4 can read older neural-network saves, subject to the limitations
 described below, but saves in the new format require the updated library.
 
-### Unreleased C++ ABI change
+### Upgrading to 4.7.0
 
-`Estimator::get_learning_rate()` is now virtual. Rebuild C++ clients and
-bindings against this version; binaries built against earlier versions are
-not ABI-compatible.
+Version 4.7.0 adds multiclass classification, early stopping and categorical
+features to Gradient Boosting. It changes the C++ ABI relative to 4.6.0,
+including the Gradient Boosting constructor symbols and class layouts. Rebuild C++ clients
+and Python bindings against the new library; binaries built against 4.6.0
+are not ABI-compatible. This is separate from compatibility of saved models.
 
 ---
 

@@ -14,7 +14,7 @@ void bind_module(py::module_& m) {
         - Logistic Regression with regularization  
         - Decision Trees (classification and regression)
         - Random Forests (classification and regression)
-        - Gradient Boosting (regression and binary classification)
+        - Gradient Boosting (regression and multiclass classification)
         - Isolation Forest (anomaly scoring)
         - Neural Networks (Dense, Conv2D, RNN, LSTM, GRU)
         - Loss Functions (MSE, MAE, BCE, CCE, Huber)
@@ -24,14 +24,14 @@ void bind_module(py::module_& m) {
         - Model serialization
     )pbdoc";
     
-    m.attr("__version__") = "4.6.0";
+    m.attr("__version__") = "4.7.0";
     m.attr("__author__") = "Maurizio Penna";
     
     m.def("test_library", []() {
-        return "Machine Learning library v4.6.0 is working correctly!";
+        return "Machine Learning library v4.7.0 is working correctly!";
     });
     
     m.def("check_version", []() {
-        return std::string("v4.6.0 - Decision Trees, Random Forests, Gradient Boosting, Isolation Forest, Neural Networks, RNN (LSTM, GRU), CNN, Exceptions, Serialization");
+        return std::string("v4.7.0 - Decision Trees, Random Forests, Gradient Boosting, Isolation Forest, Neural Networks, RNN (LSTM, GRU), CNN, Exceptions, Serialization");
     });
 }

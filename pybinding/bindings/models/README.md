@@ -249,13 +249,15 @@ GradientBoostingRegressor and GradientBoostingClassifier (in development)
 
 ```python
 GradientBoostingRegressor(n_estimators=100, learning_rate=0.1, max_depth=3,
-                          min_samples_split=2, min_samples_leaf=1)
+                          min_samples_split=2, min_samples_leaf=1,
+                          categorical_features=[], n_iter_no_change=0, tol=0.0)
 GradientBoostingClassifier(n_estimators=100, learning_rate=0.1, max_depth=3,
-                           min_samples_split=2, min_samples_leaf=1)
+                           min_samples_split=2, min_samples_leaf=1,
+                           categorical_features=[], n_iter_no_change=0, tol=0.0)
 ```
 
 Fit regression trees sequentially to first-order residuals: squared-error
-for regression and binary log-loss for classification.
+for regression and binary or multiclass log-loss for classification.
 `n_estimators >= 1`, `0 < learning_rate <= 1`, `max_depth >= -1`,
 `min_samples_split >= 2`, and `min_samples_leaf >= 1`. The learning rate
 cannot be changed after fitting. `fit(X, y, sample_weight=None)` accepts
@@ -263,10 +265,19 @@ finite non-negative weights with positive total; `y` and weights accept
 shapes `(n,)` or `(n, 1)`. Feature `NaN` values are routed by each tree;
 infinite features and non-finite targets are rejected. `predict` returns
 shape `(n,)`; `score` returns unweighted R² or classification accuracy.
-The classifier requires exactly two finite classes, each with positive
+The classifier requires at least two finite classes, each with positive
 weight, and exposes sorted `classes_` and `predict_proba(X)` with shape
-`(n, 2)`. Probabilities are not guaranteed to be calibrated.
-Models support `save` and `load`.
+`(n, n_classes)`. Probabilities are not guaranteed to be calibrated.
+Optional `categorical_features` identifies columns of integer codes or NaN;
+the caller must maintain the same encoding at prediction time. Splits compare
+one category with the rest, and unseen codes take the nonmatching branch.
+
+With `n_iter_no_change > 0`, `fit` requires `X_val` and `y_val`, and accepts
+optional `sample_weight_val`. It minimizes weighted validation loss, retaining
+the best stage including the initial zero-tree prediction. `n_estimators_`
+reports retained stages. When early stopping is disabled, validation data
+must not be supplied. Models support `save` and `load`; new model formats are
+not guaranteed to be readable by older versions.
 
 6. RandomForestClassifier
 

@@ -101,3 +101,61 @@ def test_invalid_class_metadata_preserves_model(tmp_path):
         model.load(str(path))
     np.testing.assert_array_equal(model.predict_proba(x), previous)
     np.testing.assert_array_equal(model.classes_, [2.0, 7.0])
+
+
+def test_multiclass_residuals_and_round_trip(tmp_path):
+    x = np.array([[0.0], [1.0], [2.0]])
+    y = np.array([2.0, 7.0, 12.0])
+    model = ml.GradientBoostingClassifier(n_estimators=1, learning_rate=0.3, max_depth=1)
+    model.fit(x, y)
+    assert model.n_estimators_ == 1
+    np.testing.assert_array_equal(model.classes_, y)
+    expected = np.exp(np.array([0.2, -0.1, -0.1]))
+    expected /= expected.sum()
+    np.testing.assert_allclose(model.predict_proba(x)[0], expected, atol=1e-12)
+    np.testing.assert_array_equal(model.predict(x), y)
+    path = tmp_path / "multiclass.bin"
+    model.save(str(path))
+    restored = ml.GradientBoostingClassifier()
+    restored.load(str(path))
+    np.testing.assert_array_equal(restored.predict_proba(x), model.predict_proba(x))
+    np.testing.assert_array_equal(restored.classes_, y)
+    path.write_bytes(path.read_bytes()[:-1])
+    with pytest.raises(RuntimeError):
+        restored.load(str(path))
+    np.testing.assert_array_equal(restored.predict_proba(x), model.predict_proba(x))
+    with pytest.raises(ValueError):
+        restored.fit(x, y, sample_weight=np.array([1.0, 1.0, 0.0]))
+    np.testing.assert_array_equal(restored.predict_proba(x), model.predict_proba(x))
+
+
+def test_multiclass_early_stopping_zero_and_categories(tmp_path):
+    x = np.array([[0.0], [1.0], [2.0]])
+    y = np.array([2.0, 7.0, 12.0])
+    model = ml.GradientBoostingClassifier(
+        n_estimators=5, n_iter_no_change=2, categorical_features=[0], max_depth=1
+    )
+    model.fit(x, y, X_val=x, y_val=np.roll(y, 1))
+    assert model.n_estimators_ == 0
+    np.testing.assert_allclose(model.predict_proba(x), np.full((3, 3), 1.0 / 3.0))
+    path = tmp_path / "multiclass-zero.bin"
+    model.save(str(path))
+    restored = ml.GradientBoostingClassifier()
+    restored.load(str(path))
+    assert restored.n_estimators_ == 0
+    assert restored.categorical_features == [0]
+    np.testing.assert_array_equal(restored.predict_proba(x), model.predict_proba(x))
+    with pytest.raises(ValueError):
+        restored.fit(x, y, X_val=x, y_val=np.array([2.0, 7.0, 99.0]))
+
+
+def test_multiclass_weighted_prior_and_ties():
+    x = np.zeros((3, 1))
+    y = np.array([12.0, 2.0, 7.0])
+    model = ml.GradientBoostingClassifier(n_estimators=1, max_depth=0)
+    model.fit(x, y, sample_weight=np.array([3.0, 1.0, 2.0]))
+    np.testing.assert_array_equal(model.classes_, [2.0, 7.0, 12.0])
+    np.testing.assert_allclose(model.predict_proba(x), np.tile([1/6, 2/6, 3/6], (3, 1)))
+    np.testing.assert_array_equal(model.predict(x), [12.0] * 3)
+    model.fit(x, y)
+    np.testing.assert_array_equal(model.predict(x), [2.0] * 3)
